@@ -698,7 +698,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
     own_goal_fraction:n(priorMetaQ.data.own_goal_fraction,.031),simulation_seed:2026000000+target*1000,
     source_note:key+" • generated from closed MH"+current.gameweek,
     formations:priorMetaQ.data.formations,team_formations:verifiedFormations.formations,
-    lineup_factors:{...(priorMetaQ.data.lineup_factors||{}),goalkeeper_sot_v1:keeperShotEvidence,
+    lineup_factors:{...(priorMetaQ.data.lineup_factors||{}),goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true,
       verified_formations_v1:verifiedFormations.changed_teams,
       verified_formation_scenarios_v1:verifiedFormations.scenarios}
   }
@@ -715,7 +715,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
     gameweek:target,benchmark,
     players:inputRows.map((x:any)=>[x.player_id,x.club_id,x.position,x.price,x.availability,x.role_probability,x.bench_weight,x.durations,x.duration_weights,x.rates,x.sub_role,x.role_side]),
     matches:matchInputs.map((x:any)=>[x.match_id,x.home_team_id,x.away_team_id,x.home_lambda,x.away_lambda]),
-    goalkeeper_sot_v1:keeperShotEvidence
+    goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true
   })
   const metaUpdate=await sb.from("scout_model_runs").update({
     input_snapshot_hash:inputHash,source_cutoff:status.latest_source_at,code_sha:codeSha,config_version:configVersion
@@ -1314,7 +1314,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     latestMetaQ.data.team_formations,new Date(kickoff).toISOString())
   const meta={...latestMetaQ.data,benchmark_version:benchmark,created_at:new Date().toISOString(),
     team_formations:verifiedFormations.formations,
-    lineup_factors:{...(latestMetaQ.data.lineup_factors||{}),goalkeeper_sot_v1:keeperShotEvidence,
+    lineup_factors:{...(latestMetaQ.data.lineup_factors||{}),goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true,
       verified_formations_v1:verifiedFormations.changed_teams,
       verified_formation_scenarios_v1:verifiedFormations.scenarios,
       verified_team_advanced_v1:verifiedTeamAdvanced},
@@ -1414,7 +1414,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     gameweek:gw,benchmark,
     players:inputRows.map((x:any)=>[x.player_id,x.club_id,x.position,x.price,x.availability,x.role_probability,x.bench_weight,x.durations,x.duration_weights,x.rates,x.sub_role,x.role_side]),
     matches:matchInputs.map((x:any)=>[x.match_id,x.home_team_id,x.away_team_id,x.home_lambda,x.away_lambda]),
-    goalkeeper_sot_v1:keeperShotEvidence
+    goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true
   })
   const runUpdate=await sb.from("scout_model_runs").update({input_snapshot_hash:inputHash}).eq("id",runId)
   if(runUpdate.error)throw runUpdate.error
