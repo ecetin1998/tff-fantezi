@@ -24,3 +24,19 @@ export function selectVerifiedFormation(base,options,random=Math.random,eligible
   const u=Math.max(0,Math.min(.999999999,Number(random())||0))*total;
   return (u<Number(options[0].weight)?options[0]:options[1]).formation;
 }
+
+
+// Role weights are conditional selection priors, not marginal XI odds.
+// Use the same group's temperature for all eligible candidates. Only sharpen
+// when the weakest likely starter is clearly separated from the next player.
+// This is fixed before availability sampling, not conditioned on lucky draws.
+export function adaptiveLineupTemperature(candidates,slots,base=1.7,enabled=false){
+  if(!enabled||base!==1.7||!Number.isInteger(slots)||slots<1||!Array.isArray(candidates))return base;
+  const eligible=candidates.filter(p=>finite(p.avail)&&Number(p.avail)>0);
+  if(eligible.length<=slots||eligible.some(p=>!finite(p.role)||Number(p.role)<=0||Number(p.role)>=1))return base;
+  const sorted=[...eligible].sort((a,b)=>Number(b.role)-Number(a.role));
+  const boundary=sorted[slots-1],next=sorted[slots];
+  if(Number(boundary.role)<.70||Number(boundary.role)-Number(next.role)<.22||
+     !sorted.slice(0,slots).every(p=>Number(p.avail)>=.8))return base;
+  return 1.0;
+}
