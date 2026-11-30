@@ -1,5 +1,5 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2"
-import {mh8CalculatedAdvancedLagAccepted,mh10OwnerApprovedAdvancedLagAccepted,mh11OwnerApprovedAdvancedLagAccepted,mh12OwnerApprovedAdvancedLagAccepted} from "./mh8AdvancedLag.mjs"
+import {mh8CalculatedAdvancedLagAccepted,mh10OwnerApprovedAdvancedLagAccepted,mh11OwnerApprovedAdvancedLagAccepted,mh12OwnerApprovedAdvancedLagAccepted,mh13OwnerApprovedAdvancedLagAccepted} from "./mh8AdvancedLag.mjs"
 
 const AUDIENCE="tff-fantezi-scout"
 const ISSUER="https://token.actions.githubusercontent.com"
@@ -136,7 +136,8 @@ Deno.serve(async(req:Request)=>{
       const acceptedLag=mh8CalculatedAdvancedLagAccepted(lagInputs)||
         mh10OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh11OwnerApprovedAdvancedLagAccepted(lagInputs)||
-        mh12OwnerApprovedAdvancedLagAccepted(lagInputs)
+        mh12OwnerApprovedAdvancedLagAccepted(lagInputs)||
+        mh13OwnerApprovedAdvancedLagAccepted(lagInputs)
       const fixtureCount=(histQ.data||[]).length
       const finalMatches=new Set((weeklyQ.data||[]).filter((x:any)=>x.is_final).map((x:any)=>String(x.match_id))).size
       const targetTeams=new Set((targetQ.data||[]).flatMap((x:any)=>[Number(x.home_team_id),Number(x.away_team_id)]))
@@ -179,7 +180,7 @@ Deno.serve(async(req:Request)=>{
       const [participantsQ,statsQ,allWeeklyQ,teamsQ,matchesQ,activeQ]=await Promise.all([
         sb.from("scout_player_weekly_points").select("player_id,minutes").eq("gameweek",observedGw).gt("minutes",0),
         sb.from("scout_player_season_stats").select("player_id,through_gameweek,advanced_through_gameweek").eq("season","2026-27").eq("through_gameweek",observedGw),
-        sb.from("scout_player_weekly_points").select("player_id,minutes,points,base_points,bonus_points,source_kind,is_final").eq("gameweek",observedGw),
+        sb.from("scout_player_weekly_points").select("player_id,match_id,minutes,points,base_points,bonus_points,source_kind,is_final").eq("gameweek",observedGw),
         sb.from("scout_team_season_stats").select("team_id").eq("through_gameweek",observedGw),
         sb.from("scout_match_history").select("match_id,match_status,fantasy_closure").eq("season","2026-27").eq("gameweek",observedGw),
         sb.from("scout_players").select("id").eq("active",true)
@@ -193,7 +194,8 @@ Deno.serve(async(req:Request)=>{
       const acceptedLag=mh8CalculatedAdvancedLagAccepted(lagInputs)||
         mh10OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh11OwnerApprovedAdvancedLagAccepted(lagInputs)||
-        mh12OwnerApprovedAdvancedLagAccepted(lagInputs)
+        mh12OwnerApprovedAdvancedLagAccepted(lagInputs)||
+        mh13OwnerApprovedAdvancedLagAccepted(lagInputs)
       const participantIds=new Set((participantsQ.data||[]).map((x:any)=>Number(x.player_id)))
       const markers=new Map((statsQ.data||[]).map((x:any)=>[Number(x.player_id),Number(x.advanced_through_gameweek||0)]))
       const remaining=[...participantIds].filter((id:number)=>(markers.get(id)||0)<observedGw)
