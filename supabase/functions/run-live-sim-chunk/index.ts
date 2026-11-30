@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import {selectVerifiedFormation} from "./formationScenario.mjs";
+import {selectVerifiedFormation,adaptiveLineupTemperature} from "./formationScenario.mjs";
 
 const GITHUB_OIDC_AUDIENCE="tff-fantezi-scout";
 const GITHUB_OIDC_ISSUER="https://token.actions.githubusercontent.com";
@@ -296,6 +296,8 @@ Deno.serve(async(req)=>{
     }
     const keeperSotTeams=meta.lineup_factors?.goalkeeper_sot_v1?.teams||{};
     const temperature=num(meta.temperature,1.7);
+    const adaptiveEnabled=meta.lineup_factors?.adaptive_lineup_temperature_v1===true;
+    if(adaptiveEnabled&&P.some(p=>!String(p.source_note).includes("season-recent-minute-balance-v1")))return Response.json({error:"ADAPTIVE_LINEUP_MINUTE_POLICY_MISSING"},{status:409});
     const assistFraction=num(meta.assist_fraction,.67);
     const ownFraction=num(meta.own_goal_fraction,.031);
     const goalDist=goalDistQ.data||null;
@@ -367,6 +369,11 @@ Deno.serve(async(req)=>{
       sum_xgoal:0,sum_xassist:0,hist:makeHist()
     }));
     const positions=["GK","DEF","MID","FWD"];
+    const positionTemperature=new Map();
+    for(const club of clubIds)for(const pos of positions){
+      const group=(teams[club]||[]).filter(i=>P[i].pos===pos).map(i=>P[i]);
+      for(let k=1;k<=11;k++)positionTemperature.set(`${club}:${pos}:${k}`,adaptiveLineupTemperature(group,k,temperature,adaptiveEnabled));
+    }
 
     function drawTeamLineup(club,mins,enter,leave,start){
       const ids=teams[club]||[];
@@ -387,7 +394,7 @@ Deno.serve(async(req)=>{
           for(const i of loc)if(P[i].avail>0)available.add(i);
         }
         const candidates=loc.filter(i=>available.has(i)).map(i=>({
-          i,key:Math.log(P[i].role/(1-P[i].role))/temperature-Math.log(-Math.log(Math.max(1e-12,random())))
+          i,key:Math.log(P[i].role/(1-P[i].role))/(positionTemperature.get(`${club}:${pos}:${k}`)??temperature)-Math.log(-Math.log(Math.max(1e-12,random())))
         })).sort((a,b)=>b.key-a.key);
         if(candidates.length<k)throw new Error("insufficient eligible "+club+" "+pos);
         for(const {i} of candidates.slice(0,k)){
