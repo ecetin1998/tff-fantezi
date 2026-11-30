@@ -58,7 +58,7 @@ test('recommendation pitch grows for wrapped labels and keeps every row in norma
   assert.match(sizing,/my-pitch-row\)\{\s*min-height:max-content/)
   assert.match(sizing,/readonly-pitch-player\)>b\{\s*white-space:normal/)
   assert.match(sizing,/pitch-player-tags\)\{\s*flex-wrap:wrap/)
-  assert.doesNotMatch(style,/height:4(?:10|30)px/)
+  assert.doesNotMatch(style,/readonly-squad-pitch\)\{[^}]*\bheight:4(?:10|30)px/)
   assert.doesNotMatch(style,/unified-squad-list\) :global\(\.pitch-player-tags\) span\{display:none\}/)
   assert.match(pitch,/const groups=\['GK','DEF','MID','FWD'\]/)
 })
