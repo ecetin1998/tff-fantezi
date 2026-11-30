@@ -80,6 +80,60 @@ try{
             return true
           })
         }
+        // Protected recommendation cards: exercise the actual route CSS without logging in.
+        if(path==='/squads'){
+          // Next streams unresolved route content inside hidden suspense containers.
+          // Wait for a visible route before injecting a fixture; do not measure
+          // an offscreen streaming copy, whose layout rectangles are all zero.
+          await page.locator('main .recommendation-preview-card:visible, main .readonly-squad-pitch:visible').first().waitFor({state:'visible',timeout:12000})
+          await page.evaluate(()=>{
+            const visible=el=>el.getClientRects().length>0&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0
+            if([...document.querySelectorAll('main .readonly-squad-pitch')].some(visible))return
+            const preview=[...document.querySelectorAll('main .recommendation-preview-card')].find(visible)
+            const parent=preview?.parentElement
+            if(!parent)throw new Error('Visible squad recommendation route scope missing')
+            const list=document.createElement('div')
+            list.className='unified-squad-list'
+            list.dataset.auditRecommendation='true'
+            const labels=['Gençlerbirliği • OS • vs Erzurumspor (Dep)','Trabzonspor • FOR • vs Çorum FK (Ev)','Kasımpaşa • DEF • vs Göztepe (Dep)']
+            for(const counts of [[1,3,4,3],[1,5,4,1]]){
+              const card=document.createElement('section')
+              card.className='card unified-squad-card'
+              card.innerHTML='<section class="readonly-squad-view"><div class="my-squad-pitch readonly-squad-pitch"><div class="pitch-mark center-line"></div><div class="pitch-mark center-circle"></div><div class="pitch-mark box top"></div><div class="pitch-mark box bottom"></div>'+counts.map((count,row)=>'<div class="my-pitch-row row-'+['GK','DEF','MID','FWD'][row]+'">'+Array.from({length:count},(_,i)=>'<a class="readonly-pitch-player"><span class="fantasy-shirt"><i>FOR</i></span><b>'+['Abdülkerim Bardakcı','Bened yczak','Uzun oyuncu ismi'][i%3]+'</b><small class="recommend-fixture-meta">'+labels[i%3]+'</small><div class="pitch-player-tags"><span>12.0m</span><strong>5.0 xFP</strong></div></a>').join('')+'</div>').join('')+'</div><div class="bench-zone readonly-bench-zone">YEDEKLER</div></section>'
+              list.appendChild(card)
+            }
+            // Mount outside React's streamed replacement region while preserving
+            // the exact route CSS module scope (including legacy pitch styles).
+            const host=document.createElement('div')
+            host.className=parent.className
+            host.dataset.auditPitchHost='true'
+            host.appendChild(list)
+            document.querySelector('main').appendChild(host)
+          })
+          await page.locator('main .unified-squad-list .readonly-squad-pitch:visible').first().waitFor({state:'visible',timeout:12000})
+          const pitchIssues=await page.evaluate(()=>{
+            const fixture=document.querySelector('[data-audit-pitch-host]')
+            const pitches=[...(fixture||document.querySelector('main')).querySelectorAll('.unified-squad-list .readonly-squad-pitch')]
+            if(pitches.length<(fixture?2:1))return ['No recommendation pitch fixture']
+            return pitches.flatMap((pitch,index)=>{
+              const bounds=pitch.getBoundingClientRect()
+              const rows=[...pitch.querySelectorAll('.my-pitch-row')]
+              const errors=[]
+              if(rows.length!==4)errors.push('pitch '+index+' expected four rows')
+              for(const [i,row] of rows.entries()){
+                const rect=row.getBoundingClientRect()
+                if(i>0&&rect.top<rows[i-1].getBoundingClientRect().bottom-1)errors.push('pitch '+index+' overlapping rows')
+                for(const label of row.querySelectorAll('.readonly-pitch-player > b,.recommend-fixture-meta,.pitch-player-tags span,.pitch-player-tags strong')){
+                  const box=label.getBoundingClientRect()
+                  if(!box.width||!box.height||box.bottom>bounds.bottom-4||box.top<bounds.top-1||box.left<bounds.left-1||box.right>bounds.right+1)
+                    errors.push('pitch '+index+' row '+i+' hidden or clipped '+label.textContent+' rect='+[box.left,box.top,box.right,box.bottom].map(Math.round).join(',')+' field='+[bounds.left,bounds.top,bounds.right,bounds.bottom].map(Math.round).join(','))
+                }
+              }
+              return errors
+            })
+          })
+          if(pitchIssues.length)throw new Error(pitchIssues.join('; '))
+        }
         // Test the exact production card classes with short and long names,
         // including the Pro metric layout, without requiring a Pro login.
         if(path==='/players'&&width<=768){

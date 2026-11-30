@@ -48,3 +48,17 @@ test('draft lineup cards reuse only the original rooms frozen-week fixture data'
  assert.match(draftRoom,/rosterPhase&&\(!leagueReady/)
  assert.match(draftRoom,/leagueActive\|\|room\?\.league_active_at/)
 })
+
+
+test('recommendation pitch grows for wrapped labels and keeps every row in normal flow',()=>{
+  const sizing=style.match(/\/\* Recommendation pitch:[\s\S]*$/)?.[0]||''
+  assert.match(sizing,/readonly-squad-pitch\)\{[\s\S]*?height:auto;/)
+  assert.match(sizing,/grid-template-rows:repeat\(4,minmax\(max-content,1fr\)\)/)
+  assert.match(sizing,/clip-path:none/)
+  assert.match(sizing,/my-pitch-row\)\{\s*min-height:max-content/)
+  assert.match(sizing,/readonly-pitch-player\)>b\{\s*white-space:normal/)
+  assert.match(sizing,/pitch-player-tags\)\{\s*flex-wrap:wrap/)
+  assert.doesNotMatch(style,/readonly-squad-pitch\)\{[^}]*\bheight:4(?:10|30)px/)
+  assert.doesNotMatch(style,/unified-squad-list\) :global\(\.pitch-player-tags\) span\{display:none\}/)
+  assert.match(pitch,/const groups=\['GK','DEF','MID','FWD'\]/)
+})
