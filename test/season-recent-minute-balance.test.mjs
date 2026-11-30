@@ -32,13 +32,15 @@ test("actual substitute history sets conditional bench weight without a starter-
   assert.ok(Math.abs(x.bench-(.04+3*(.65*.5+.35*.5)))<1e-9);
 });
 test("evidence rejects late sources, unverified zeros, wrong fixtures, duplicate weeks and club changes",()=>{
-  const matches=[10,11,12,13].map(w=>({match_id:w,gameweek:w,kickoff_at:"2026-10-01T12:00:00Z",match_status:"Bitti",home_team_id:1,away_team_id:2}));
-  const row=(week,minutes,id=7)=>({gameweek:week,match_id:week,player_id:id,minutes,is_final:true,created_at:early,source_updated_at:early});
+  const matches=[10,11,12,13].map(w=>({match_id:w,gameweek:w,kickoff_at:"2026-10-01T12:00:00Z",match_status:"Bitti",home_team_id:1,away_team_id:2,home_team_name:"Club A",away_team_name:"Club B"}));
+  const row=(week,minutes,id=7)=>({gameweek:week,match_id:week,player_id:id,team_name:"Club A",minutes,is_final:true,created_at:early,source_updated_at:early});
   const box=(week,minutes,id=7)=>({gameweek:week,match_id:week,player_id:id,team_id:1,minutes,is_substitute:true,observed_at:early});
-  const map=indexMinuteBalanceEvidence({weekly:[row(10,0),row(11,0),row(12,90),row(13,0),row(12,90,8),row(12,90,8),{...row(10,70,9),source_updated_at:cutoff}],boxes:[box(11,0),{...box(13,0),observed_at:cutoff}],matches,targetWeek:14,cutoffAt:cutoff});
+  const map=indexMinuteBalanceEvidence({weekly:[row(10,0),row(11,0),row(12,90),row(13,0),row(12,90,8),row(12,90,8),{...row(10,70,9),source_updated_at:cutoff},{...row(10,90,10),team_name:"Unrelated club"},{...row(12,90,11),team_name:"Club B"}],boxes:[box(11,0),{...box(13,0),observed_at:cutoff}],matches,targetWeek:14,cutoffAt:cutoff});
   assert.deepEqual(map.get(7).map(x=>[x.week,x.minutes,x.dnp]),[[11,0,true],[12,90,false]]);
   assert.equal(map.get(8).length,0);
   assert.equal(map.has(9),false);
+  assert.equal(map.has(10),false);
+  assert.equal(map.get(11)[0].team,2);
   assert.equal(run(map.get(7)).role,.6);
 });
 test("availability and official role changes always override season evidence",()=>{
