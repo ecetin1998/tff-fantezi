@@ -2645,6 +2645,7 @@
   min-height:480px;
   max-height:none;
   display:grid;
+  grid-template-columns:minmax(0,1fr);
   grid-template-rows:repeat(4,minmax(max-content,1fr));
   align-content:stretch;
   gap:12px;
@@ -2653,6 +2654,8 @@
 }
 .scope :global(.unified-squad-list) :global(.readonly-squad-pitch) :global(.my-pitch-row){
   min-height:max-content;
+  width:100%;
+  min-width:0;
   align-items:center;
   padding-inline:4px;
 }
@@ -2674,5 +2677,37 @@
     min-height:520px;
     padding:24px 8px 24px;
     gap:10px;
+  }
+}
+
+@media(max-width:390px){
+  .scope :global(.unified-squad-list) :global(.readonly-squad-pitch){
+    padding-inline:6px;
+  }
+  .scope :global(.unified-squad-list) :global(.readonly-squad-pitch) :global(.my-pitch-row){
+    padding-inline:0;
+    gap:2px;
+  }
+  .scope :global(.unified-squad-list) :global(.readonly-pitch-player){
+    flex:0 1 19%;
+    width:19%;
+    max-width:62px;
+    min-width:0;
+  }
+  .scope :global(.unified-squad-list) :global(.readonly-pitch-player) :global(.fantasy-shirt){
+    width:min(32px,75%);
+    height:36px;
+  }
+  .scope :global(.unified-squad-list) :global(.readonly-pitch-player) :global(.fantasy-shirt):before{
+    left:-6px;
+  }
+  .scope :global(.unified-squad-list) :global(.readonly-pitch-player) :global(.fantasy-shirt):after{
+    right:-6px;
+  }
+  .scope :global(.unified-squad-list) :global(.pitch-player-tags) span,
+  .scope :global(.unified-squad-list) :global(.pitch-player-tags) strong{
+    max-width:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
   }
 }
