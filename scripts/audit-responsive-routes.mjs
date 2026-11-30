@@ -80,6 +80,46 @@ try{
             return true
           })
         }
+        // Protected recommendation cards: exercise the actual route CSS without logging in.
+        if(path==='/squads'){
+          await page.evaluate(()=>{
+            if(document.querySelector('.readonly-squad-pitch'))return
+            const parent=document.querySelector('.recommendation-preview-card')?.parentElement
+            if(!parent)throw new Error('Squad recommendation route scope missing')
+            const list=document.createElement('div')
+            list.className='unified-squad-list'
+            list.dataset.auditRecommendation='true'
+            const labels=['Gençlerbirliği • OS • vs Erzurumspor (Dep)','Trabzonspor • FOR • vs Çorum FK (Ev)','Kasımpaşa • DEF • vs Göztepe (Dep)']
+            for(const counts of [[1,3,4,3],[1,5,4,1]]){
+              const card=document.createElement('section')
+              card.className='card unified-squad-card'
+              card.innerHTML='<section class="readonly-squad-view"><div class="my-squad-pitch readonly-squad-pitch"><div class="pitch-mark center-line"></div><div class="pitch-mark center-circle"></div><div class="pitch-mark box top"></div><div class="pitch-mark box bottom"></div>'+counts.map((count,row)=>'<div class="my-pitch-row row-'+['GK','DEF','MID','FWD'][row]+'">'+Array.from({length:count},(_,i)=>'<a class="readonly-pitch-player"><span class="fantasy-shirt"><i>FOR</i></span><b>'+['Abdülkerim Bardakcı','Bened yczak','Uzun oyuncu ismi'][i%3]+'</b><small class="recommend-fixture-meta">'+labels[i%3]+'</small><div class="pitch-player-tags"><span>12.0m</span><strong>5.0 xFP</strong></div></a>').join('')+'</div>').join('')+'</div><div class="bench-zone readonly-bench-zone">YEDEKLER</div></section>'
+              list.appendChild(card)
+            }
+            parent.appendChild(list)
+          })
+          const pitchIssues=await page.evaluate(()=>{
+            const pitches=[...document.querySelectorAll('.unified-squad-list .readonly-squad-pitch')]
+            if(pitches.length<1)return ['No recommendation pitch fixture']
+            return pitches.flatMap((pitch,index)=>{
+              const bounds=pitch.getBoundingClientRect()
+              const rows=[...pitch.querySelectorAll('.my-pitch-row')]
+              const errors=[]
+              if(rows.length!==4)errors.push('pitch '+index+' expected four rows')
+              for(const [i,row] of rows.entries()){
+                const rect=row.getBoundingClientRect()
+                if(i>0&&rect.top<rows[i-1].getBoundingClientRect().bottom-1)errors.push('pitch '+index+' overlapping rows')
+                for(const label of row.querySelectorAll('.readonly-pitch-player > b,.recommend-fixture-meta,.pitch-player-tags span,.pitch-player-tags strong')){
+                  const box=label.getBoundingClientRect()
+                  if(!box.width||!box.height||box.bottom>bounds.bottom-4||box.top<bounds.top-1||box.left<bounds.left-1||box.right>bounds.right+1)
+                    errors.push('pitch '+index+' hidden or clipped '+label.textContent)
+                }
+              }
+              return errors
+            })
+          })
+          if(pitchIssues.length)throw new Error(pitchIssues.join('; '))
+        }
         // Test the exact production card classes with short and long names,
         // including the Pro metric layout, without requiring a Pro login.
         if(path==='/players'&&width<=768){
