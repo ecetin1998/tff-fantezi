@@ -22,17 +22,23 @@ export function indexMinuteBalanceEvidence({weekly=[],boxes=[],matches=[],target
   for(const r of weekly){
     const match=fixtures.get(Number(r.match_id)),w=Number(r.gameweek),created=stamp(r.created_at),observed=stamp(r.source_updated_at);
     if(!match||Number(match.gameweek)!==w||!r.is_final||!finite(r.minutes)||Number(r.minutes)<0||Number(r.minutes)>90||created===null||observed===null||created>=cutoff||observed>=cutoff)continue;
+    // The historical club must be identified, not inferred from the fact
+    // that the current club happened to be one of the two participants.
+    const home=r.team_name===match.home_team_name&&typeof r.team_name==="string";
+    const away=r.team_name===match.away_team_name&&typeof r.team_name==="string";
+    if(home===away||observed<=stamp(match.kickoff_at)||created<=stamp(match.kickoff_at))continue;
+    const historicalTeam=Number(home?match.home_team_id:match.away_team_id);
     const k=key(r),wk=Number(r.player_id)+":"+w;
     if(seen.has(wk)){duplicateWeeks.add(wk);continue}seen.add(wk);
     const raw=duplicateBoxes.has(k)?null:boxMap.get(k);
-    const h=raw&&Math.abs(Number(raw.minutes)-Number(r.minutes))<=1?raw:null;
+    const h=raw&&Number(raw.team_id)===historicalTeam&&Math.abs(Number(raw.minutes)-Number(r.minutes))<=1?raw:null;
     // Unknown zeros are not a benching observation. Only an explicitly
     // recorded unused substitute is negative role evidence.
     const dnp=Number(r.minutes)===0&&h?.is_substitute===true&&Number(h.minutes)===0;
     if(Number(r.minutes)===0&&!dnp)continue;
     const started=h?.is_substitute===true?false:h?.is_substitute===false?true:null;
     const id=Number(r.player_id),list=byPlayer.get(id)||[];
-    list.push({week:w,minutes:Number(r.minutes),started,dnp,team:h?Number(h.team_id):null,teams:[Number(match.home_team_id),Number(match.away_team_id)]});
+    list.push({week:w,minutes:Number(r.minutes),started,dnp,team:historicalTeam,teams:[Number(match.home_team_id),Number(match.away_team_id)]});
     byPlayer.set(id,list);
   }
   for(const [id,rows] of byPlayer)byPlayer.set(id,rows.filter(r=>!duplicateWeeks.has(id+":"+r.week)));
@@ -51,7 +57,7 @@ export async function fetchMinuteBalanceEvidence(sb,targetWeek,cutoffAt,matches)
     throw new Error("MINUTE_BALANCE_PAGINATION_LIMIT_"+table);
   };
   const [weekly,boxes]=await Promise.all([
-    page("scout_player_weekly_points","player_id,gameweek,match_id,minutes,is_final,created_at,source_updated_at",q=>q.lt("gameweek",targetWeek).eq("is_final",true).lt("created_at",cutoffAt).lt("source_updated_at",cutoffAt).order("gameweek").order("player_id").order("match_id")),
+    page("scout_player_weekly_points","player_id,gameweek,match_id,team_name,minutes,is_final,created_at,source_updated_at",q=>q.lt("gameweek",targetWeek).eq("is_final",true).lt("created_at",cutoffAt).lt("source_updated_at",cutoffAt).order("gameweek").order("player_id").order("match_id")),
     page("scout_highlightly_player_matches","player_id,provider_player_id,team_id,gameweek,match_id,minutes,is_substitute,observed_at",q=>q.eq("season","2026-27").lt("gameweek",targetWeek).not("player_id","is",null).lt("observed_at",cutoffAt).order("gameweek").order("match_id").order("provider_player_id"))
   ]);
   return indexMinuteBalanceEvidence({weekly,boxes,matches,targetWeek,cutoffAt});
