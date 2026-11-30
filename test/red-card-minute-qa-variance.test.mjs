@@ -22,3 +22,24 @@ test("missing red-card evidence retains strict minutes limit and all other QA ga
     assert.ok(sql.includes(expression),expression)
   }
 })
+
+
+const defenderSql=readFileSync(new URL("../supabase/migrations/20261130214850_defender_qa_card_risk.sql",import.meta.url),"utf8")
+const yellowPoints=(rate)=>-Math.min(.8,Math.max(0,rate))
+const residual=(unexplained,a,b)=>unexplained-(yellowPoints(a)-yellowPoints(b))
+test("full-match MH14 defender residuals reconcile with frozen yellow-card expectation",()=>{
+  assert.ok(Math.abs(residual(.33,.23076923076923078,.5660377358490566))<.006)
+  assert.ok(Math.abs(residual(.39,.17681728880157171,.5660377358490566))<.001)
+  assert.ok(Math.abs(residual(.70,.17681728880157171,.5660377358490566))>.30)
+  assert.ok(Math.abs(residual(.31,.2,.2))>.30)
+  assert.equal(yellowPoints(1),-.8)
+})
+test("defender QA keeps strict fallback for unknown exposure or missing same-run card evidence",()=>{
+  for(const clause of ["l.candidate_run_id=r.id","i.benchmark_version=l.benchmark_version",
+    "s.draws=50000","s.sum_minutes=90*s.draws","s.sum_play=s.draws","s.sum_p60=s.draws",
+    "(i.rates->>5)::numeric=0","ca.expected_yellow_points IS NOT NULL AND cb.expected_yellow_points IS NOT NULL",
+    "THEN ca.expected_yellow_points-cb.expected_yellow_points ELSE 0 END",")>.3",
+    "(SELECT n=0 FROM gk_cap) AND (SELECT n=0 FROM xi_bad) AND (SELECT n=0 FROM def_bad)"]){
+    assert.ok(defenderSql.includes(clause),clause)
+  }
+})
