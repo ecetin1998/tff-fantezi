@@ -10,6 +10,7 @@ import {roleTrendFromWeeklyEvidence} from "./roleTrend.mjs"
 import {blendVerifiedAttackRate} from "./mh8Attack.mjs"
 import {calibrateAttackRates} from "./roleAwareAttackRates.mjs"
 import {starterDurationProfile} from "./starterDuration.mjs"
+import {fetchMinuteBalanceEvidence,seasonRecentMinuteBalance,MINUTE_BALANCE_POLICY} from "./seasonRecentMinuteBalance.mjs"
 import {regularStarterReliability} from "./regularStarterReliability.mjs"
 import {sustainedStarterContinuity} from "./sustainedStarterContinuity.mjs"
 import {restoreVerifiedSuspensionReturn} from "./suspensionReturn.mjs"
@@ -493,6 +494,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
   }
 
   const inputRows:any[]=[],projectionRows:any[]=[],availabilityRows:any[]=[]
+  const minuteBalanceEvidence=await fetchMinuteBalanceEvidence(sb,target,new Date(Math.min(Date.now(),Date.parse(targetKickoff))).toISOString(),teamHistoryQ.data||[])
   const roleDraft:any[]=[]
   const weightsByTeam=new Map<number,{id:number,goal:number,assist:number,available:number}[]>()
   for(const p of players){
@@ -563,6 +565,8 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
       roleProb=officialShift.role;durations=officialShift.durations
       durationWeights=officialShift.duration_weights
     }
+    const minuteBalance=seasonRecentMinuteBalance({role:roleProb,bench:n(prior.bench_weight,1),history:minuteBalanceEvidence.get(id)||[],teamId:p.team_id,targetWeek:target,availability:n(av.availability_probability,1),protectedRole:officialShift.applied||banReturn.applied})
+    roleProb=minuteBalance.role
     const tactical=currentTacticalRole({
       baseRole:p.primary_role,baseSide:p.role_side,evidence:tacticalEvidence.get(id)||[],targetWeek:target,
       teamId:p.team_id,cutoffAt:teamKickoffs.get(Number(p.team_id))||targetKickoff
@@ -631,10 +635,10 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
     inputRows.push({
       gameweek:target,benchmark_version:benchmark,player_id:id,player_name:p.full_name,club_id:Number(p.team_id),
       position:p.position,price:n(p.price),availability,role_probability:roleProb,
-      bench_weight:n(prior.bench_weight,1),durations,duration_weights:durationWeights,rates,
+      bench_weight:minuteBalance.bench,durations,duration_weights:durationWeights,rates,
       data_confidence:prior.data_confidence||projMap.get(id)?.confidence||"medium",
       has_individual_prior:Boolean(prior.has_individual_prior),
-      source_note:key+" • starter-duration-source-gated-v2 "+durationProfile.reason+" • starter-duration-long-window-v3 • starter-duration-single-short-shrink-v4 • sustained-starter-policy-v1"+(regularStarter.applied?" • season-starter-reliability-v1 +"+regularStarter.delta.toFixed(4):"")+(sustainedStarter.applied?" • sustained-starter-continuity-v1 +"+sustainedStarter.delta.toFixed(4):"")+(banReturn.applied?" • verified-suspension-return-v1 +"+banReturn.delta.toFixed(4):"")+(calibrated.applied?" • role-aware-attack-v1":"")+(form.applied?" • recent-attack-form-v2":"")+(attackForm.applied&&!form.applied?" • lagged-verified-form-v1":"")+(covered.aligned&&covered.advancedWeek<target-1?" • source-window-attack-v1":"")+(recentSourceRates.usedXg||recentSourceRates.usedXa?(target===12?" • recent-mh8-11-fotmob-window-v1":` • recent-mh${target-4}-${target-1}-fotmob-window-v1`):"")+(tactical.reason==="multi_match_verified_lineup"?" • tactical-role-evidence-v1 "+tactical.role+":"+String(tactical.side||"unknown"):"")+(momentum.rising?" • momentum-v1 +"+momentum.role_uplift:"")+(recentStarter.applied?" • verified-recent-starter-v1 +"+recentStarter.delta.toFixed(4):"")+(xaReconcile.adjusted?" • defender-xa-source-window-v1 "+xaReconcile.source_minutes+"dk":"")+(officialShift.applied?" • resmî maç: "+event.match_ref:""),
+      source_note:key+" • "+MINUTE_BALANCE_POLICY+" "+minuteBalance.reason+" • starter-duration-source-gated-v2 "+durationProfile.reason+" • starter-duration-long-window-v3 • starter-duration-single-short-shrink-v4 • sustained-starter-policy-v1"+(regularStarter.applied?" • season-starter-reliability-v1 +"+regularStarter.delta.toFixed(4):"")+(sustainedStarter.applied?" • sustained-starter-continuity-v1 +"+sustainedStarter.delta.toFixed(4):"")+(banReturn.applied?" • verified-suspension-return-v1 +"+banReturn.delta.toFixed(4):"")+(calibrated.applied?" • role-aware-attack-v1":"")+(form.applied?" • recent-attack-form-v2":"")+(attackForm.applied&&!form.applied?" • lagged-verified-form-v1":"")+(covered.aligned&&covered.advancedWeek<target-1?" • source-window-attack-v1":"")+(recentSourceRates.usedXg||recentSourceRates.usedXa?(target===12?" • recent-mh8-11-fotmob-window-v1":` • recent-mh${target-4}-${target-1}-fotmob-window-v1`):"")+(tactical.reason==="multi_match_verified_lineup"?" • tactical-role-evidence-v1 "+tactical.role+":"+String(tactical.side||"unknown"):"")+(momentum.rising?" • momentum-v1 +"+momentum.role_uplift:"")+(recentStarter.applied?" • verified-recent-starter-v1 +"+recentStarter.delta.toFixed(4):"")+(xaReconcile.adjusted?" • defender-xa-source-window-v1 "+xaReconcile.source_minutes+"dk":"")+(officialShift.applied?" • resmî maç: "+event.match_ref:""),
       sub_role:tactical.role||prior.sub_role||null,role_side:tactical.side||prior.role_side||null,
       effective_xa_per90:attackForm.xaPer90
     })
@@ -709,7 +713,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
   }
   const inputHash=await snapshotHash({
     gameweek:target,benchmark,
-    players:inputRows.map((x:any)=>[x.player_id,x.club_id,x.position,x.price,x.availability,x.role_probability,x.durations,x.duration_weights,x.rates,x.sub_role,x.role_side]),
+    players:inputRows.map((x:any)=>[x.player_id,x.club_id,x.position,x.price,x.availability,x.role_probability,x.bench_weight,x.durations,x.duration_weights,x.rates,x.sub_role,x.role_side]),
     matches:matchInputs.map((x:any)=>[x.match_id,x.home_team_id,x.away_team_id,x.home_lambda,x.away_lambda]),
     goalkeeper_sot_v1:keeperShotEvidence
   })
@@ -963,7 +967,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     sb.from("scout_replay_match_inputs").select("*").eq("gameweek",gw).eq("benchmark_version",sourceBenchmark).order("match_id"),
     stableRoleBenchmark===sourceBenchmark
       ?Promise.resolve({data:null,error:null})
-      :sb.from("scout_replay_player_inputs").select("player_id,role_probability,durations,duration_weights,source_note,rates").eq("gameweek",gw).eq("benchmark_version",stableRoleBenchmark).order("player_id"),
+      :sb.from("scout_replay_player_inputs").select("player_id,role_probability,bench_weight,durations,duration_weights,source_note,rates").eq("gameweek",gw).eq("benchmark_version",stableRoleBenchmark).order("player_id"),
     sb.from("scout_player_season_stats").select("player_id,through_gameweek,advanced_through_gameweek,advanced_actions_through_gameweek,advanced_actions_source,advanced_actions_verified_appearances,advanced_actions_played_appearances,minutes,starts,matches_played,shots,key_passes,goals,assists,xg_total,xa_total,xa_per90,xa_model_per90,xa_source")
       .eq("season","2026-27").eq("through_gameweek",gw-1),
     fetchTrustedWeeklyEvidence(sb,gw),
@@ -1055,6 +1059,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     }
   }
 
+  const minuteBalanceEvidence=await fetchMinuteBalanceEvidence(sb,gw,new Date(Math.min(Date.now(),kickoff)).toISOString(),teamHistoryQ.data||[])
   const feedback=await loadCurrentForwardFeedback(sb,gw)
   const inputRows=(inputsQ.data||[]).map((x:any)=>{
     const av=avMap.get(Number(x.player_id))
@@ -1127,6 +1132,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
       banRelated:official.banRelated(player,event),
       availability,
     })
+    const minuteBalance=seasonRecentMinuteBalance({role:adjusted.role,bench:n(stableInput.bench_weight,n(x.bench_weight,1)),history:minuteBalanceEvidence.get(Number(x.player_id))||[],teamId:x.club_id,targetWeek:gw,availability,protectedRole:adjusted.applied||banReturn.applied||String(stableInput.source_note||"").includes("verified-suspension-return-v1")||String(stableInput.source_note||"").includes("resmî maç:")})
     const rates=(x.rates||[]).map(Number)
     const stableRates=Array.isArray(stableInput.rates)?stableInput.rates.map(Number):rates
     // Use the same aligned source policy in weekly and intraday passes.
@@ -1222,12 +1228,12 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     return {
       ...x,benchmark_version:benchmark,availability,rates,
       sub_role:tactical.role||x.sub_role,role_side:tactical.side||x.role_side,
-      role_probability:adjusted.role,
+      role_probability:minuteBalance.role,bench_weight:minuteBalance.bench,
       effective_xa_per90:rates[3],
       durations:adjusted.applied?adjusted.durations:durationProfile.durations,
       duration_weights:adjusted.applied?adjusted.duration_weights:durationProfile.duration_weights,
       source_note:`intraday refresh from ${sourceBenchmark}; role baseline ${stableRoleBenchmark}; source ${latestSourceAt}`
-        +` • starter-duration-source-gated-v2 ${durationProfile.reason} • starter-duration-long-window-v3 • starter-duration-single-short-shrink-v4 • sustained-starter-policy-v1 • verified-xi-ban-return-v2`
+        +` • ${MINUTE_BALANCE_POLICY} ${minuteBalance.reason} • starter-duration-source-gated-v2 ${durationProfile.reason} • starter-duration-long-window-v3 • starter-duration-single-short-shrink-v4 • sustained-starter-policy-v1 • verified-xi-ban-return-v2`
         +(regularStarter.applied||String(stableInput.source_note||"").includes("season-starter-reliability-v1")?` • season-starter-reliability-v1 +${regularStarter.delta.toFixed(4)}`:"")
         +(sustainedStarter.applied||sustainedPreviouslyApplied?` • sustained-starter-continuity-v1 +${sustainedStarter.delta.toFixed(4)}`:"")
         +(banReturn.applied||String(stableInput.source_note||"").includes("verified-suspension-return-v1")?` • verified-suspension-return-v1 +${banReturn.delta.toFixed(4)}`:"")
@@ -1406,7 +1412,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
   }
   const inputHash=await snapshotHash({
     gameweek:gw,benchmark,
-    players:inputRows.map((x:any)=>[x.player_id,x.club_id,x.position,x.price,x.availability,x.role_probability,x.durations,x.duration_weights,x.rates,x.sub_role,x.role_side]),
+    players:inputRows.map((x:any)=>[x.player_id,x.club_id,x.position,x.price,x.availability,x.role_probability,x.bench_weight,x.durations,x.duration_weights,x.rates,x.sub_role,x.role_side]),
     matches:matchInputs.map((x:any)=>[x.match_id,x.home_team_id,x.away_team_id,x.home_lambda,x.away_lambda]),
     goalkeeper_sot_v1:keeperShotEvidence
   })
