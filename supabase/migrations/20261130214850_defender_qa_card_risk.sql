@@ -61,5 +61,4 @@ SELECT jsonb_build_object(
  'xi_over_1',(SELECT n FROM xi_bad),
  'unexplained_same_team_def_xfp_diff',(SELECT n FROM def_bad)
 );
-$function$
-
+$function$;
