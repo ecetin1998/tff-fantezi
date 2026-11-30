@@ -82,10 +82,16 @@ try{
         }
         // Protected recommendation cards: exercise the actual route CSS without logging in.
         if(path==='/squads'){
+          // Next streams unresolved route content inside hidden suspense containers.
+          // Wait for a visible route before injecting a fixture; do not measure
+          // an offscreen streaming copy, whose layout rectangles are all zero.
+          await page.locator('main .recommendation-preview-card:visible, main .readonly-squad-pitch:visible').first().waitFor({state:'visible',timeout:12000})
           await page.evaluate(()=>{
-            if(document.querySelector('.readonly-squad-pitch'))return
-            const parent=document.querySelector('.recommendation-preview-card')?.parentElement
-            if(!parent)throw new Error('Squad recommendation route scope missing')
+            const visible=el=>el.getClientRects().length>0&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0
+            if([...document.querySelectorAll('main .readonly-squad-pitch')].some(visible))return
+            const preview=[...document.querySelectorAll('main .recommendation-preview-card')].find(visible)
+            const parent=preview?.parentElement
+            if(!parent)throw new Error('Visible squad recommendation route scope missing')
             const list=document.createElement('div')
             list.className='unified-squad-list'
             list.dataset.auditRecommendation='true'
@@ -96,11 +102,19 @@ try{
               card.innerHTML='<section class="readonly-squad-view"><div class="my-squad-pitch readonly-squad-pitch"><div class="pitch-mark center-line"></div><div class="pitch-mark center-circle"></div><div class="pitch-mark box top"></div><div class="pitch-mark box bottom"></div>'+counts.map((count,row)=>'<div class="my-pitch-row row-'+['GK','DEF','MID','FWD'][row]+'">'+Array.from({length:count},(_,i)=>'<a class="readonly-pitch-player"><span class="fantasy-shirt"><i>FOR</i></span><b>'+['Abdülkerim Bardakcı','Bened yczak','Uzun oyuncu ismi'][i%3]+'</b><small class="recommend-fixture-meta">'+labels[i%3]+'</small><div class="pitch-player-tags"><span>12.0m</span><strong>5.0 xFP</strong></div></a>').join('')+'</div>').join('')+'</div><div class="bench-zone readonly-bench-zone">YEDEKLER</div></section>'
               list.appendChild(card)
             }
-            parent.appendChild(list)
+            // Mount outside React's streamed replacement region while preserving
+            // the exact route CSS module scope (including legacy pitch styles).
+            const host=document.createElement('div')
+            host.className=parent.className
+            host.dataset.auditPitchHost='true'
+            host.appendChild(list)
+            document.querySelector('main').appendChild(host)
           })
+          await page.locator('main .unified-squad-list .readonly-squad-pitch:visible').first().waitFor({state:'visible',timeout:12000})
           const pitchIssues=await page.evaluate(()=>{
-            const pitches=[...document.querySelectorAll('.unified-squad-list .readonly-squad-pitch')]
-            if(pitches.length<1)return ['No recommendation pitch fixture']
+            const fixture=document.querySelector('[data-audit-pitch-host]')
+            const pitches=[...(fixture||document.querySelector('main')).querySelectorAll('.unified-squad-list .readonly-squad-pitch')]
+            if(pitches.length<(fixture?2:1))return ['No recommendation pitch fixture']
             return pitches.flatMap((pitch,index)=>{
               const bounds=pitch.getBoundingClientRect()
               const rows=[...pitch.querySelectorAll('.my-pitch-row')]
