@@ -112,7 +112,7 @@ try{
                 for(const label of row.querySelectorAll('.readonly-pitch-player > b,.recommend-fixture-meta,.pitch-player-tags span,.pitch-player-tags strong')){
                   const box=label.getBoundingClientRect()
                   if(!box.width||!box.height||box.bottom>bounds.bottom-4||box.top<bounds.top-1||box.left<bounds.left-1||box.right>bounds.right+1)
-                    errors.push('pitch '+index+' hidden or clipped '+label.textContent)
+                    errors.push('pitch '+index+' row '+i+' hidden or clipped '+label.textContent+' rect='+[box.left,box.top,box.right,box.bottom].map(Math.round).join(',')+' field='+[bounds.left,bounds.top,bounds.right,bounds.bottom].map(Math.round).join(','))
                 }
               }
               return errors
