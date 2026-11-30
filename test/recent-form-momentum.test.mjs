@@ -58,7 +58,7 @@ test('base lineup and duration trend cannot learn fake zero-minute benching',()=
   assert.match(worker,/const trustedRows=roleRows\.filter\(x=>trustedMinute\(x\)!==null\)/)
   assert.equal((worker.match(/const roleRows=roleRowsWithoutVerifiedBans\(/g)||[]).length,2)
   assert.match(worker,/const recentMinuteRate=trustedRows\.length/)
-  assert.match(worker,/select\("player_id,role_probability,durations,duration_weights,source_note,rates"\)/)
+  assert.match(worker,/select\("player_id,role_probability,bench_weight,durations,duration_weights,source_note,rates"\)/)
   assert.match(worker,/roleTrendFromWeeklyEvidence\(roleRows,target\)/)
   assert.doesNotMatch(worker,/const last2=trustedRows\.slice/)
 })
