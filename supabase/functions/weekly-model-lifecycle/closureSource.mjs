@@ -1,5 +1,5 @@
 /**
- * Only 2026-27 MH8/MH9 and individually owner-approved MH10/MH11/MH12 may advance from explicit INDEPENDENT
+ * Only 2026-27 MH8/MH9 and individually owner-approved MH10/MH11/MH12/MH13 may advance from explicit INDEPENDENT
  * calculated actuals. Never relabel calculated points as official TFF exports.
  *
  * This does not itself close games or mark rows final; caller must enforce
@@ -9,13 +9,20 @@ export const MH8_INDEPENDENT_SOURCE = "independently_calculated_source_events";
 export const MH10_INDEPENDENT_SOURCE = "mh10_owner_approved_independent_score_events";
 export const MH11_INDEPENDENT_SOURCE = "mh11_owner_approved_independent_score_events";
 export const MH12_INDEPENDENT_SOURCE = "mh12_owner_approved_independent_score_events";
+// Exact source labels used for the 456-row owner-approved MH13 closure.
+export const MH13_INDEPENDENT_SOURCES = Object.freeze([
+  "mh13_owner_approved_highlightly_partial",
+  "mh13_owner_approved_tff_reconciled",
+  "mh13_owner_approved_roster_reconciled",
+]);
 
 export function acceptedFinalSource(gameweek, sourceKind) {
   if (sourceKind === "fresh_closed_actual") return true;
   return ([8, 9].includes(Number(gameweek)) && sourceKind === MH8_INDEPENDENT_SOURCE)
     || (Number(gameweek) === 10 && sourceKind === MH10_INDEPENDENT_SOURCE)
     || (Number(gameweek) === 11 && sourceKind === MH11_INDEPENDENT_SOURCE)
-    || (Number(gameweek) === 12 && sourceKind === MH12_INDEPENDENT_SOURCE);
+    || (Number(gameweek) === 12 && sourceKind === MH12_INDEPENDENT_SOURCE)
+    || (Number(gameweek) === 13 && MH13_INDEPENDENT_SOURCES.includes(sourceKind));
 }
 
 export function validFinalWeeklyPlayerRow(gameweek, row) {
@@ -33,6 +40,20 @@ export function validFinalWeeklyPlayerRow(gameweek, row) {
       !Number.isInteger(p) || !Number.isInteger(b) || !Number.isInteger(bonusNum) ||
       bonusNum < 0 || bonusNum > 3 || p!==b+bonusNum)
     return false;
+  // MH13 uses eight completed box scores plus TFF-reconciled fixture 317900
+  // and independently reconciled omitted roster entries. These are NOT official
+  // Fantasy exports and cannot be used as evidence of advanced-data freshness.
+  if (Number(gameweek) === 13 && MH13_INDEPENDENT_SOURCES.includes(row.source_kind)) {
+    const matchId = Number(row.match_id);
+    if (!Number.isInteger(matchId) || matchId < 317892 || matchId > 317900 || mins > 90)
+      return false;
+    if ((row.source_kind === MH13_INDEPENDENT_SOURCES[1]) !== (matchId === 317900))
+      return false;
+    if (row.source_kind === MH13_INDEPENDENT_SOURCES[2] &&
+        (Number(row.player_id) === 498 ? mins !== 1 : mins !== 0))
+      return false;
+    if (mins === 0 && (p !== 0 || b !== 0 || bonusNum !== 0)) return false;
+  }
   // Inferred nonparticipants are zero-score candidates, never arbitrary points.
   if (mins === 0 && p !== 0 && [MH8_INDEPENDENT_SOURCE, MH10_INDEPENDENT_SOURCE, MH11_INDEPENDENT_SOURCE, MH12_INDEPENDENT_SOURCE].includes(row.source_kind))
     return false;
