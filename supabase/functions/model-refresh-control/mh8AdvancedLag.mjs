@@ -154,3 +154,40 @@ export function mh12OwnerApprovedAdvancedLagAccepted({gameweek,activePlayers,sta
     Number(s.through_gameweek)===12 &&
     Number(s.advanced_through_gameweek||0)<=12);
 }
+
+
+/** MH13-only owner-approved fallback for MH14. Keep source freshness markers
+ * unchanged; only the enumerated lagged participants are permitted. */
+export function mh13OwnerApprovedAdvancedLagAccepted({gameweek,activePlayers,stats,teamStats,matches,weekly}) {
+  if(Number(gameweek)!==13 || ![activePlayers,stats,teamStats,matches,weekly].every(Array.isArray) ||
+     activePlayers.length!==456 || stats.length!==456 || teamStats.length!==18 ||
+     matches.length!==9 || weekly.length!==456) return false;
+  const ids=new Set(activePlayers.map(p=>Number(p.id)));
+  const matchIds=new Set(matches.map(m=>Number(m.match_id)));
+  if(ids.size!==456 || new Set(stats.map(s=>Number(s.player_id))).size!==456 ||
+     new Set(teamStats.map(t=>Number(t.team_id))).size!==18 || matchIds.size!==9 ||
+     new Set(weekly.map(w=>Number(w.player_id))).size!==456) return false;
+  if(matches.some(m=>!Number.isInteger(Number(m.match_id)) || Number(m.match_id)<317892 ||
+     Number(m.match_id)>317900 || m.match_status!=="Bitti" || m.fantasy_closure!=="KAPANDI")) return false;
+  const kinds=["mh13_owner_approved_highlightly_partial","mh13_owner_approved_tff_reconciled","mh13_owner_approved_roster_reconciled"];
+  if(weekly.some(w=>!ids.has(Number(w.player_id)) || w.is_final!==true ||
+     !matchIds.has(Number(w.match_id)) || !kinds.includes(w.source_kind) ||
+     ((w.source_kind===kinds[1]) !== (Number(w.match_id)===317900)) ||
+     w.minutes==null || w.points==null || w.base_points==null || w.bonus_points==null ||
+     !Number.isFinite(Number(w.minutes)) || Number(w.minutes)<0 || Number(w.minutes)>90 ||
+     !Number.isInteger(Number(w.points)) || !Number.isInteger(Number(w.base_points)) ||
+     !Number.isInteger(Number(w.bonus_points)) || Number(w.bonus_points)<0 || Number(w.bonus_points)>3 ||
+     Number(w.points)!==Number(w.base_points)+Number(w.bonus_points) ||
+     (Number(w.minutes)===0&&(Number(w.points)!==0||Number(w.base_points)!==0||Number(w.bonus_points)!==0)) ||
+     (w.source_kind===kinds[2]&&(Number(w.player_id)===498?Number(w.minutes)!==1:Number(w.minutes)!==0)))) return false;
+  if(kinds.some((k,i)=>weekly.filter(w=>w.source_kind===k).length!==[319,49,88][i]) ||
+     new Set(weekly.map(w=>Number(w.match_id))).size!==9 ||
+     weekly.filter(w=>Number(w.minutes)>0).length!==276 ||
+     weekly.reduce((n,w)=>n+Number(w.points),0)!==720 ||
+     weekly.reduce((n,w)=>n+Number(w.bonus_points),0)!==81) return false;
+  const played=new Set(weekly.filter(w=>Number(w.minutes)>0).map(w=>Number(w.player_id)));
+  const allowed=new Set([44,82,88,102,112,154,215,242,285,295,300,303,319,364,371,395,423,429,443,498,520,541,559,601,1372,1504,1540,1571,1605,1607]);
+  return stats.every(s=>ids.has(Number(s.player_id)) && Number(s.through_gameweek)===13 &&
+    [7,9,12,13].includes(Number(s.advanced_through_gameweek)) &&
+    (!played.has(Number(s.player_id)) || Number(s.advanced_through_gameweek)===13 || allowed.has(Number(s.player_id))));
+}
