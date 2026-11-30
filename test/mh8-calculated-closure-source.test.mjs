@@ -57,3 +57,24 @@ test("inferred zero-minute players cannot get synthetic positive points",()=>{
     minutes:0,base_points:1,bonus_points:0,points:1
   }),false);
 });
+
+
+test("MH13 accepts only its exact owner-approved reconciled source tags and matching fixture",()=>{
+  const box={...candidate,match_id:317892,source_kind:"mh13_owner_approved_highlightly_partial"};
+  const tff={...candidate,match_id:317900,source_kind:"mh13_owner_approved_tff_reconciled"};
+  const dnp={...candidate,match_id:317893,source_kind:"mh13_owner_approved_roster_reconciled",
+    minutes:0,points:0,base_points:0,bonus_points:0};
+  const late={...dnp,player_id:498,minutes:1,points:-1,base_points:-1};
+  for(const row of [box,tff,dnp,late]){
+    assert.equal(validFinalWeeklyPlayerRow(13,row),true);
+    assert.equal(validFinalWeeklyPlayerRow(12,row),false);
+    assert.equal(validFinalWeeklyPlayerRow(14,row),false);
+    assert.equal(validFinalWeeklyPlayerRow(13,{...row,is_final:false}),false);
+  }
+  for(const row of [
+    {...box,match_id:317900},{...box,match_id:317891},{...box,match_id:317901},
+    {...tff,match_id:317899},{...box,minutes:91},{...box,source_kind:"mh13_unverified"},
+    {...dnp,points:1,base_points:1},{...dnp,minutes:1},{...late,minutes:2},
+    {...dnp,base_points:-1,bonus_points:1},{...box,points:18},
+  ]) assert.equal(validFinalWeeklyPlayerRow(13,row),false,JSON.stringify(row));
+});
