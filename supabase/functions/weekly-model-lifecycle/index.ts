@@ -379,7 +379,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
       .select("player_id,team_id,gameweek,role,side,minutes,started,verified,observed_at,source_position_label")
       .eq("season","2026-27").gte("gameweek",Math.max(1,target-6)).lt("gameweek",target)
       .eq("verified",true),
-    sb.from("scout_match_history").select("gameweek,match_id,kickoff_at,home_team_id,away_team_id,home_goals,away_goals,match_status,fantasy_closure")
+    sb.from("scout_match_history").select("gameweek,match_id,kickoff_at,home_team_id,away_team_id,home_team_name,away_team_name,home_goals,away_goals,match_status,fantasy_closure")
       .eq("season","2026-27").gte("gameweek",1).lt("gameweek",target),
     fetchRecentAttackEvidence(sb,target),
     sb.from("scout_match_player_evidence")
@@ -864,7 +864,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
       .select("player_id,team_id,gameweek,role,side,minutes,started,verified,observed_at,source_position_label")
       .eq("season","2026-27").gte("gameweek",Math.max(1,gw-6)).lt("gameweek",gw)
       .eq("verified",true),
-    sb.from("scout_match_history").select("gameweek,match_id,kickoff_at,home_team_id,away_team_id,home_goals,away_goals,match_status,fantasy_closure")
+    sb.from("scout_match_history").select("gameweek,match_id,kickoff_at,home_team_id,away_team_id,home_team_name,away_team_name,home_goals,away_goals,match_status,fantasy_closure")
       .eq("season","2026-27").gte("gameweek",1).lt("gameweek",gw),
     fetchRecentAttackEvidence(sb,gw),
     sb.from("scout_verified_disciplinary_cases")
