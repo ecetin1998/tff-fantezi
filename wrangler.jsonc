@@ -12,7 +12,10 @@
   "durable_objects": {"bindings":[{"name":"NEXT_CACHE_DO_QUEUE","class_name":"DOQueueHandler"},{"name":"NEXT_TAG_CACHE_DO_SHARDED","class_name":"DOShardedTagCache"}]},
   "migrations": [{"tag":"v1","new_sqlite_classes":["DOQueueHandler","DOShardedTagCache"]}],
   "images": {"binding": "IMAGES"},
-  "observability": {"enabled": true},
+  "observability": {
+    "enabled": true,
+    "logs": {"enabled": true, "invocation_logs": false}
+  },
   "routes": [
     {"pattern":"fanteziligrehberi.com","custom_domain":true},
     {"pattern":"www.fanteziligrehberi.com","custom_domain":true}
