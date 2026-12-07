@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {selectVerifiedFormation,adaptiveLineupTemperature} from "./formationScenario.mjs";
+import {createJointFixtureTrial} from "./jointFixtureTrial.mjs";
 
 const GITHUB_OIDC_AUDIENCE="tff-fantezi-scout";
 const GITHUB_OIDC_ISSUER="https://token.actions.githubusercontent.com";
@@ -288,6 +289,8 @@ Deno.serve(async(req)=>{
       home_lambda:num(x.home_lambda),away_lambda:num(x.away_lambda)
     }));
     const meta=metaq.data||{};
+    const joint=createJointFixtureTrial({spec:meta.lineup_factors?.joint_scoreline_calibration_v3,
+      gameweek:GAMEWEEK,runId:RUN_ID,benchmark:BENCHMARK,draws,players:P,matchups:matches});
     if(GAMEWEEK>=12&&(!meta.lineup_factors?.verified_formation_scenarios_v1||
       typeof meta.lineup_factors.verified_formation_scenarios_v1!=="object"||
       Array.isArray(meta.lineup_factors.verified_formation_scenarios_v1))){
@@ -510,6 +513,8 @@ Deno.serve(async(req)=>{
           base[i]=keys.reduce((sum,k)=>sum+comp[k][i],0);
         }
         const bon=bonusByCompetitionRank(both,base,mins,SCORING);
+        if(joint)joint.record({draw,matchId:match.match_id,indices:both,score,mins,start,base,bonus:bon,
+          goals:weeklyXGoal,assists:weeklyXAssist});
         for(const i of both){
           const b=bon[i]||0,fp=base[i]+b;
           startedAny[i]=Math.max(startedAny[i],start[i]);
@@ -535,11 +540,13 @@ Deno.serve(async(req)=>{
       }
     }
 
+    const adjusted=joint?.finalize(seed,makeHist);
     const {error:mergeError}=await sb.rpc("merge_replay_sim_chunk",{
-      p_gameweek:GAMEWEEK,p_benchmark:BENCHMARK,p_draws:draws,p_rows:result
+      p_gameweek:GAMEWEEK,p_benchmark:BENCHMARK,p_draws:draws,p_rows:adjusted?.rows??result
     });
     if(mergeError)throw mergeError;
-    return Response.json({ok:true,run_id:RUN_ID,gameweek:GAMEWEEK,benchmark:BENCHMARK,draws,seed,players:M,matches:matches.length,goal_distribution:useNb?"NB2":"Poisson",goal_alpha:goalAlpha,policy_version:SCORER_POLICY_VERSION});
+    return Response.json({ok:true,run_id:RUN_ID,gameweek:GAMEWEEK,benchmark:BENCHMARK,draws,seed,players:M,matches:matches.length,goal_distribution:useNb?"NB2":"Poisson",goal_alpha:goalAlpha,policy_version:SCORER_POLICY_VERSION,
+      ...(adjusted?{joint_trial:true,joint_effective_fraction:adjusted.minEffective}:{})});
   }catch(e){
     return Response.json({error:String(e?.message||e),stack:String(e?.stack||"").slice(0,1200)},{status:500});
   }
