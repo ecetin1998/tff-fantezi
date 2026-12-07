@@ -1,0 +1,94 @@
+.week {
+  min-inline-size: 0;
+  align-self: start;
+}
+.summary {
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+.summary::marker { content: ""; }
+.summary::-webkit-details-marker { display: none; }
+.summary:focus-visible {
+  outline: 2px solid var(--sky-text, #0066a4);
+  outline-offset: 2px;
+}
+.toggle {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  padding-block-start: 8px;
+  color: var(--sky-text, currentColor);
+  font-size: 12px;
+  font-weight: 750;
+}
+.closeLabel { display: none; }
+.arrow {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+.week[open] .openLabel { display: none; }
+.week[open] .closeLabel { display: inline; }
+.week[open] .arrow { transform: rotate(225deg); }
+.panel {
+  min-width: 0;
+  margin-top: 6px;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  border-radius: 14px;
+  padding: 12px;
+}
+.group + .group { margin-top: 16px; }
+.group h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.group h3 span, .note {
+  color: var(--ink-soft, var(--muted, currentColor));
+  font-size: 11px;
+  line-height: 1.45;
+}
+.players {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.player {
+  display: grid;
+  grid-template-columns: minmax(36px, auto) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding-block: 7px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.slot, .points {
+  color: var(--ink-soft, var(--muted, currentColor));
+  white-space: nowrap;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.name { overflow-wrap: anywhere; font-weight: 650; }
+.captain {
+  display: inline-block;
+  margin-inline-start: 6px;
+  border-radius: 6px;
+  background: #e6f5ff;
+  color: #005a9b;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.note { margin: 10px 0 0; }
