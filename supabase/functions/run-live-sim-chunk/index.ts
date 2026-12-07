@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {selectVerifiedFormation,adaptiveLineupTemperature} from "./formationScenario.mjs";
+import {createJointFixtureTrial} from "./jointFixtureTrial.mjs";
 
 const GITHUB_OIDC_AUDIENCE="tff-fantezi-scout";
 const GITHUB_OIDC_ISSUER="https://token.actions.githubusercontent.com";
@@ -192,8 +193,31 @@ Deno.serve(async(req)=>{
     if(GAMEWEEK<1||GAMEWEEK>38)return Response.json({error:"gw must be 1..38"},{status:400});
     if(!BENCHMARK||!RUN_ID)return Response.json({error:"run and benchmark are required"},{status:400});
     const draws=Math.max(1,Math.min(10000,Math.trunc(num(u.searchParams.get("draws"),10000))));
+    const auditSample=u.searchParams.get("mode")==="audit_sample";
     const seed=Math.trunc(num(u.searchParams.get("seed"),2026092801+GAMEWEEK*1000))>>>0;
     const sb=createClient(Deno.env.get("SUPABASE_URL"),Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
+
+    // A tagged run may never fall through to the standard kernel or mix
+    // accumulators with another (even signed) run's benchmark.
+    const bindingQ=await sb.from("scout_model_runs").select("id,gameweek,model_version,config_version").eq("id",RUN_ID).single();
+    if(bindingQ.error)throw bindingQ.error;
+    const binding=bindingQ.data;
+    const tagged=String(binding.config_version||"").endsWith("|joint-scoreline-v3");
+    const marked=String(binding.model_version||"").split("•").some(x=>x.trim()==="joint-scoreline-v3");
+    if(tagged!==marked || binding.gameweek!==GAMEWEEK) throw Error("SCORER_RELEASE_BINDING_MISMATCH");
+    if(tagged || BENCHMARK.startsWith("mh15-joint-scoreline-v3-")){
+      const q=await sb.from("scout_replay_input_meta").select("lineup_factors").eq("gameweek",GAMEWEEK).eq("benchmark_version",BENCHMARK).single();
+      if(q.error)throw q.error;
+      const spec=q.data?.lineup_factors?.joint_scoreline_calibration_v3;
+      if(!tagged||GAMEWEEK!==15||spec?.version!=="joint-scoreline-resample-v3"||
+         spec.gameweek!==GAMEWEEK||spec.run_id!==RUN_ID||spec.benchmark_version!==BENCHMARK)
+        throw Error("SCORER_JOINT_RELEASE_BENCHMARK_MISMATCH");
+    }
+    if(auditSample&&(!tagged||draws!==500))return Response.json({error:"audit requires a bound 500-draw joint run"},{status:409});
+    if((u.searchParams.get("mode")||"")==="audit_binding"){
+      return Response.json({ok:tagged,run_id:RUN_ID,gameweek:GAMEWEEK,benchmark:BENCHMARK,
+        joint_trial:tagged,no_writes:true},{status:tagged?200:409});
+    }
 
     if((u.searchParams.get("mode")||"")==="reset"){
       const del=await sb.from("scout_replay_sim_accum").delete()
@@ -215,7 +239,7 @@ Deno.serve(async(req)=>{
       const minDraws=rows.length?Math.min(...rows.map(x=>Number(x.draws)||0)):0;
       const maxDraws=rows.length?Math.max(...rows.map(x=>Number(x.draws)||0)):0;
       const expectedPlayers=Number(inputCount.count||0);
-      if(!expectedPlayers||rows.length!==expectedPlayers||minDraws<50000||maxDraws<50000){
+      if(!expectedPlayers||rows.length!==expectedPlayers||minDraws!==50000||maxDraws!==50000){
         return Response.json({error:"accumulator incomplete",rows:rows.length,expected_players:expectedPlayers,min_draws:minDraws,max_draws:maxDraws},{status:409});
       }
       const finalized=await sb.rpc("scout_finalize_simulation_run",{
@@ -288,6 +312,10 @@ Deno.serve(async(req)=>{
       home_lambda:num(x.home_lambda),away_lambda:num(x.away_lambda)
     }));
     const meta=metaq.data||{};
+    const jointSpec=meta.lineup_factors?.joint_scoreline_calibration_v3;
+    if(Boolean(jointSpec)!==tagged) throw Error("SCORER_JOINT_RELEASE_PLAN_MISMATCH");
+    const joint=createJointFixtureTrial({spec:jointSpec,
+      gameweek:GAMEWEEK,runId:RUN_ID,benchmark:BENCHMARK,draws,players:P,matchups:matches});
     if(GAMEWEEK>=12&&(!meta.lineup_factors?.verified_formation_scenarios_v1||
       typeof meta.lineup_factors.verified_formation_scenarios_v1!=="object"||
       Array.isArray(meta.lineup_factors.verified_formation_scenarios_v1))){
@@ -510,6 +538,8 @@ Deno.serve(async(req)=>{
           base[i]=keys.reduce((sum,k)=>sum+comp[k][i],0);
         }
         const bon=bonusByCompetitionRank(both,base,mins,SCORING);
+        if(joint)joint.record({draw,matchId:match.match_id,indices:both,score,mins,start,base,bonus:bon,
+          goals:weeklyXGoal,assists:weeklyXAssist});
         for(const i of both){
           const b=bon[i]||0,fp=base[i]+b;
           startedAny[i]=Math.max(startedAny[i],start[i]);
@@ -535,11 +565,18 @@ Deno.serve(async(req)=>{
       }
     }
 
+    const adjusted=joint?.finalize(seed,makeHist);
+    if(auditSample){
+      return Response.json({ok:Boolean(adjusted),run_id:RUN_ID,gameweek:GAMEWEEK,
+        benchmark:BENCHMARK,draws,players:M,matches:matches.length,
+        joint_trial:Boolean(adjusted),joint_effective_fraction:adjusted?.minEffective,no_writes:true});
+    }
     const {error:mergeError}=await sb.rpc("merge_replay_sim_chunk",{
-      p_gameweek:GAMEWEEK,p_benchmark:BENCHMARK,p_draws:draws,p_rows:result
+      p_gameweek:GAMEWEEK,p_benchmark:BENCHMARK,p_draws:draws,p_rows:adjusted?.rows??result
     });
     if(mergeError)throw mergeError;
-    return Response.json({ok:true,run_id:RUN_ID,gameweek:GAMEWEEK,benchmark:BENCHMARK,draws,seed,players:M,matches:matches.length,goal_distribution:useNb?"NB2":"Poisson",goal_alpha:goalAlpha,policy_version:SCORER_POLICY_VERSION});
+    return Response.json({ok:true,run_id:RUN_ID,gameweek:GAMEWEEK,benchmark:BENCHMARK,draws,seed,players:M,matches:matches.length,goal_distribution:useNb?"NB2":"Poisson",goal_alpha:goalAlpha,policy_version:SCORER_POLICY_VERSION,
+      ...(adjusted?{joint_trial:true,joint_effective_fraction:adjusted.minEffective}:{})});
   }catch(e){
     return Response.json({error:String(e?.message||e),stack:String(e?.stack||"").slice(0,1200)},{status:500});
   }
