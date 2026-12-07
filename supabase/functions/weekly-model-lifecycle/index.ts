@@ -1,3 +1,4 @@
+import {verifiedHealthForecastChanges} from "./verifiedHealthRefresh.mjs"
 import {checkedJointConfig,isJointModel,jointAnchorBenchmark,jointAnchorId,jointMetaKey,jointWeek,nextWeeklyModel,rebindJointPlan,releaseFactors} from "./jointReleasePolicy.mjs"
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2"
 import {applyOfficialMinutesEvidence,firstRecordedRate,observedPer90} from "./externalRole.mjs"
@@ -867,7 +868,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     sb.from("scout_role_signals").select("*").eq("run_id",current.id),
     sb.from("scout_goal_distribution_config").select("version,alpha_used,gate_benchmark").eq("active",true).order("created_at",{ascending:false}).limit(1).maybeSingle(),
     sb.from("scout_players").select("updated_at").eq("active",true).order("updated_at",{ascending:false}).limit(1).maybeSingle(),
-    sb.from("scout_player_projections").select("player_id,opponent_name,venue,confidence,data_confidence").eq("run_id",current.id),
+    sb.from("scout_player_projections").select("player_id,opponent_name,venue,confidence,data_confidence,availability_probability").eq("run_id",current.id),
     officialEvidenceQuery(sb),
     sb.from("scout_players").select("id,team_id,position,primary_role,role_side").eq("active",true),
     sb.from("scout_match_predictions").select("*")
@@ -937,10 +938,15 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
   const configChanged=Boolean(configVersion)&&String(current.config_version||"")!==String(configVersion)
   const codeChanged=Boolean(codeSha)&&String(current.code_sha||"")!==String(codeSha)
   const structuralRefresh=configChanged||codeChanged
-  if(!(sourceAdvanced||structuralRefresh)||(!structuralRefresh&&generatedAge<minInterval)){
+  const verifiedHealthChanges=verifiedHealthForecastChanges({
+    availability:availabilityQ.data||[],projections:currentProjectionQ.data||[],now,deadline
+  })
+  const urgentVerifiedHealth=verifiedHealthChanges.length>0
+  if(!(sourceAdvanced||structuralRefresh||urgentVerifiedHealth)||
+     (!structuralRefresh&&!urgentVerifiedHealth&&generatedAge<minInterval)){
     return {
       refresh_required:false,
-      reason:!(sourceAdvanced||structuralRefresh)?"SOURCE_AND_MODEL_UNCHANGED":"REFRESH_INTERVAL_NOT_REACHED",
+      reason:!(sourceAdvanced||structuralRefresh||urgentVerifiedHealth)?"SOURCE_AND_MODEL_UNCHANGED":"REFRESH_INTERVAL_NOT_REACHED",
       latest_source_at:latestSourceAt,model_age_hours:generatedAge,min_interval_hours:minInterval,
       config_changed:configChanged,code_changed:codeChanged,
       deadline_at:new Date(deadline).toISOString()
@@ -1032,7 +1038,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     return {
       suspension_return_policy:"verified-xi-ban-return-v2",
       source_window_applied_players:Number(reusedQ.count||0),
-      refresh_required:true,reused:true,snapshot_allowed:snapshotAllowed&&!joint,run_id:existing.data.id,parent_run_id:current.id,gameweek:gw,benchmark,
+      refresh_required:true,reused:true,snapshot_allowed:snapshotAllowed&&!joint,verified_health_changes:verifiedHealthChanges.length,run_id:existing.data.id,parent_run_id:current.id,gameweek:gw,benchmark,
       latest_source_at:latestSourceAt,deadline_at:new Date(deadline).toISOString(),
       min_interval_hours:minInterval,input_snapshot_hash:existing.data.input_snapshot_hash||null
     }
@@ -1444,7 +1450,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
   const runUpdate=await sb.from("scout_model_runs").update({input_snapshot_hash:inputHash}).eq("id",runId)
   if(runUpdate.error)throw runUpdate.error
   return {
-    refresh_required:true,snapshot_allowed:snapshotAllowed&&!joint,run_id:runId,parent_run_id:current.id,gameweek:gw,benchmark,
+    refresh_required:true,snapshot_allowed:snapshotAllowed&&!joint,verified_health_changes:verifiedHealthChanges.length,run_id:runId,parent_run_id:current.id,gameweek:gw,benchmark,
     latest_source_at:latestSourceAt,deadline_at:new Date(deadline).toISOString(),
     min_interval_hours:minInterval,input_snapshot_hash:inputHash,
     source_window_applied_players:sourceWindowAppliedPlayers,
