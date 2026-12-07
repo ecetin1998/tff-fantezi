@@ -3,7 +3,7 @@ import SquadBuilder from '@/components/SquadBuilder'
 import {createClient} from '@/lib/supabase/server'
 import {getAuthState,getSquadPlayerPool,getRecommendation,getProOverlayForRun} from '@/lib/data'
 import {BUDGET,FORMATIONS,SQUAD_SIZE} from '@/lib/rules'
-import {playerLabel} from '@/lib/playerPresentation'
+import SquadHistory from '@/components/SquadHistory'
 import {reportServerError} from '@/lib/observability'
 import {MANAGER_CARD_NONE,captainMultiplierForCard,formationsForCard,managerCardInfo,normalizeManagerCard} from '@/lib/managerCards'
 
@@ -137,32 +137,7 @@ export default async function Squad({searchParams}){
       transferScenarios={[]} transferRights={pageData?.transfer_rights||null}
       decisionAdvancedRows={decisionAdvancedRows}/>
 
-    <section className="card squad-history-card">
-      <div className="squad-history-head">
-        <div><span className="eyebrow">HAFTALIK KAYIT</span><h2>Geçmiş haftalar</h2></div>
-        <p>Hafta kilitlendikten sonra kayıtlı 15'li kadro, otomatik yedekler ve kaptan bonusuyla gerçek puanın burada kesinleşir.</p>
-      </div>
-      {snapshotHistory.length?<div className="squad-history-list">{snapshotHistory.map(s=>{
-        const complete=s.actual_points!==null
-        return <article className="squad-history-item" key={s.gameweek}>
-          <div className="squad-history-week">
-            <span>MH{s.gameweek}</span>
-            <em className={complete?'complete':'pending'}>{complete?'Tamamlandı':'Puanlar bekleniyor'}</em>
-          </div>
-          <div className="squad-history-captain">
-            <small>Kaptan</small>
-            <b>{playerLabel(playerMap.get(Number(s.captain_id)))}</b>
-            <em>{managerCardInfo(s.members?.[0]?.manager_card).label}</em>
-          </div>
-          <div className="squad-history-score">
-            <small>Gerçek puan</small>
-            <strong>{complete?s.actual_points:'—'}</strong>
-          </div>
-        </article>
-      })}</div>:<div className="squad-history-empty">
-        <b>Henüz tamamlanan maç haftası yok.</b>
-        <span>MH{currentGameweek||'—'} kadron aktif. Hafta kapanıp oyuncu puanları kesinleşince ilk haftalık kayıt burada görünecek.</span>
-      </div>}
-    </section>
+    <SquadHistory snapshots={snapshotHistory} players={playerMap} points={pointMap}
+      currentGameweek={currentGameweek}/>
   </>
 }
