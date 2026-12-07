@@ -9,6 +9,7 @@ export const MH8_INDEPENDENT_SOURCE = "independently_calculated_source_events";
 export const MH10_INDEPENDENT_SOURCE = "mh10_owner_approved_independent_score_events";
 export const MH11_INDEPENDENT_SOURCE = "mh11_owner_approved_independent_score_events";
 export const MH12_INDEPENDENT_SOURCE = "mh12_owner_approved_independent_score_events";
+export const MH14_INDEPENDENT_SOURCE = "mh14_owner_approved_tff_fotmob_events";
 // Exact source labels used for the 456-row owner-approved MH13 closure.
 export const MH13_INDEPENDENT_SOURCES = Object.freeze([
   "mh13_owner_approved_highlightly_partial",
@@ -22,7 +23,8 @@ export function acceptedFinalSource(gameweek, sourceKind) {
     || (Number(gameweek) === 10 && sourceKind === MH10_INDEPENDENT_SOURCE)
     || (Number(gameweek) === 11 && sourceKind === MH11_INDEPENDENT_SOURCE)
     || (Number(gameweek) === 12 && sourceKind === MH12_INDEPENDENT_SOURCE)
-    || (Number(gameweek) === 13 && MH13_INDEPENDENT_SOURCES.includes(sourceKind));
+    || (Number(gameweek) === 13 && MH13_INDEPENDENT_SOURCES.includes(sourceKind))
+    || (Number(gameweek) === 14 && sourceKind === MH14_INDEPENDENT_SOURCE);
 }
 
 export function validFinalWeeklyPlayerRow(gameweek, row) {
@@ -53,6 +55,11 @@ export function validFinalWeeklyPlayerRow(gameweek, row) {
         (Number(row.player_id) === 498 ? mins !== 1 : mins !== 0))
       return false;
     if (mins === 0 && (p !== 0 || b !== 0 || bonusNum !== 0)) return false;
+  }
+  if (row.source_kind === MH14_INDEPENDENT_SOURCE) {
+    const match = Number(row.match_id);
+    if (Number(gameweek)!==14 || !Number.isInteger(match) || match<317901 || match>317909 ||
+        !Number.isInteger(mins) || mins>90 || (mins===0 && (p!==0 || b!==0 || bonusNum!==0))) return false;
   }
   // Inferred nonparticipants are zero-score candidates, never arbitrary points.
   if (mins === 0 && p !== 0 && [MH8_INDEPENDENT_SOURCE, MH10_INDEPENDENT_SOURCE, MH11_INDEPENDENT_SOURCE, MH12_INDEPENDENT_SOURCE].includes(row.source_kind))

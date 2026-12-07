@@ -1,5 +1,5 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2"
-import {mh8CalculatedAdvancedLagAccepted,mh10OwnerApprovedAdvancedLagAccepted,mh11OwnerApprovedAdvancedLagAccepted,mh12OwnerApprovedAdvancedLagAccepted,mh13OwnerApprovedAdvancedLagAccepted} from "./mh8AdvancedLag.mjs"
+import {mh8CalculatedAdvancedLagAccepted,mh10OwnerApprovedAdvancedLagAccepted,mh11OwnerApprovedAdvancedLagAccepted,mh12OwnerApprovedAdvancedLagAccepted,mh13OwnerApprovedAdvancedLagAccepted,mh14OwnerApprovedAdvancedLagAccepted} from "./mh8AdvancedLag.mjs"
 
 const AUDIENCE="tff-fantezi-scout"
 const ISSUER="https://token.actions.githubusercontent.com"
@@ -46,6 +46,9 @@ function ageHours(value:string|null|undefined){
   const ts=new Date(value).getTime()
   return Number.isFinite(ts)?Math.max(0,(Date.now()-ts)/36e5):Infinity
 }
+const JOINT_RELEASE_ANCHOR="628301d2-1dc2-4063-902a-d2c0bd7083dc"
+const JOINT_STANDARD_MH15="c32aa862-699b-430c-9f4d-c43963dc6f0a"
+const jointLabel=(v:string)=>String(v||"").split("•").some(x=>x.trim()==="joint-scoreline-v3")
 function engineSignature(value:string){
   return String(value||"").replace(/\b(?:GW|MH)\s*\d+\b/gi,"GW#").replace(/\s+/g," ").trim()
 }
@@ -137,7 +140,8 @@ Deno.serve(async(req:Request)=>{
         mh10OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh11OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh12OwnerApprovedAdvancedLagAccepted(lagInputs)||
-        mh13OwnerApprovedAdvancedLagAccepted(lagInputs)
+        mh13OwnerApprovedAdvancedLagAccepted(lagInputs)||
+        mh14OwnerApprovedAdvancedLagAccepted(lagInputs)
       const fixtureCount=(histQ.data||[]).length
       const finalMatches=new Set((weeklyQ.data||[]).filter((x:any)=>x.is_final).map((x:any)=>String(x.match_id))).size
       const targetTeams=new Set((targetQ.data||[]).flatMap((x:any)=>[Number(x.home_team_id),Number(x.away_team_id)]))
@@ -195,7 +199,8 @@ Deno.serve(async(req:Request)=>{
         mh10OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh11OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh12OwnerApprovedAdvancedLagAccepted(lagInputs)||
-        mh13OwnerApprovedAdvancedLagAccepted(lagInputs)
+        mh13OwnerApprovedAdvancedLagAccepted(lagInputs)||
+        mh14OwnerApprovedAdvancedLagAccepted(lagInputs)
       const participantIds=new Set((participantsQ.data||[]).map((x:any)=>Number(x.player_id)))
       const markers=new Map((statsQ.data||[]).map((x:any)=>[Number(x.player_id),Number(x.advanced_through_gameweek||0)]))
       const remaining=[...participantIds].filter((id:number)=>(markers.get(id)||0)<observedGw)
@@ -279,17 +284,30 @@ Deno.serve(async(req:Request)=>{
       if(cycle.error)throw cycle.error
       const parentRunId=cycle.data?.source_run_id||String(body.parent_run_id||"").trim()||null
       if(!parentRunId)return Response.json({error:"model validation parent missing"},{status:409})
-      const [parent,candidate,parentGate,goalDist]=await Promise.all([
-        sb.from("scout_model_runs").select("id,model_version,config_version").eq("id",parentRunId).single(),
-        sb.from("scout_model_runs").select("id,model_version,config_version").eq("id",runId).single(),
-        sb.from("scout_run_release_gates").select("backtest_pass").eq("run_id",parentRunId).single(),
+      const [parent,candidate,goalDist]=await Promise.all([
+        sb.from("scout_model_runs").select("id,gameweek,model_version,config_version").eq("id",parentRunId).single(),
+        sb.from("scout_model_runs").select("id,gameweek,model_version,config_version").eq("id",runId).single(),
         sb.from("scout_goal_distribution_config")
           .select("version,distribution,alpha_used,active,gate_passed,gate_benchmark")
           .eq("active",true).order("created_at",{ascending:false}).limit(1).maybeSingle(),
       ])
-      for(const q of [parent,candidate,parentGate,goalDist])if(q.error)throw q.error
-      const sameEngine=engineSignature(parent.data.model_version)===engineSignature(candidate.data.model_version)
-      const sameConfig=String(parent.data.config_version||"")===String(candidate.data.config_version||"")
+      for(const q of [parent,candidate,goalDist])if(q.error)throw q.error
+      let reference=parent.data
+      // Only the persisted weekly lifecycle may move from the scoped MH15
+      // trial to its already-validated standard engine for MH16.
+      if(cycle.data?.source_run_id===parent.data.id&&Number(cycle.data?.target_gameweek)===16&&
+         Number(parent.data.gameweek)===15&&jointLabel(parent.data.model_version)&&
+         Number(candidate.data.gameweek)===16&&!jointLabel(candidate.data.model_version)){
+        const baseline=await sb.from("scout_model_runs").select("id,gameweek,model_version,config_version")
+          .eq("id",JOINT_STANDARD_MH15).eq("gameweek",15).single()
+        if(baseline.error)throw baseline.error
+        if(jointLabel(baseline.data.model_version))throw new Error("JOINT_RELEASE_STANDARD_PARENT_INVALID")
+        reference=baseline.data
+      }
+      const parentGate=await sb.from("scout_run_release_gates").select("backtest_pass").eq("run_id",reference.id).single()
+      if(parentGate.error)throw parentGate.error
+      const sameEngine=engineSignature(reference.model_version)===engineSignature(candidate.data.model_version)
+      const sameConfig=String(reference.config_version||"")===String(candidate.data.config_version||"")
       const activeGoalConfig=goalConfigFingerprint(goalDist.data)
       const gatedGoalDistChange=Boolean(
         !sameConfig&&goalDist.data?.active===true&&goalDist.data?.gate_passed===true&&
@@ -301,7 +319,7 @@ Deno.serve(async(req:Request)=>{
         backtest_pass:pass,
         details:{model_validation:{
           pass,same_engine:sameEngine,same_config:sameConfig,gated_goal_distribution_change:gatedGoalDistChange,
-          goal_distribution_gate:goalDist.data?.gate_benchmark||null,inherited_from:parent.data.id,
+          goal_distribution_gate:goalDist.data?.gate_benchmark||null,inherited_from:reference.id,
           reason:!sameEngine
             ?"engine changed; full leakage-safe validation is required"
             :sameConfig
@@ -313,7 +331,7 @@ Deno.serve(async(req:Request)=>{
       })
       return Response.json({
         ok:pass,pass,same_engine:sameEngine,same_config:sameConfig,
-        gated_goal_distribution_change:gatedGoalDistChange,inherited_from:parent.data.id
+        gated_goal_distribution_change:gatedGoalDistChange,inherited_from:reference.id
       },{status:pass?200:409})
     }
 
@@ -321,12 +339,23 @@ Deno.serve(async(req:Request)=>{
       // Stop late in-week refreshes from being promoted after all real football
       // results are final. New-GW candidates are unaffected by this guard.
       const [candidateQ,activeQ]=await Promise.all([
-        sb.from("scout_model_runs").select("gameweek,is_current").eq("id",runId).single(),
-        sb.from("scout_model_runs").select("gameweek").eq("is_current",true).single()
+        sb.from("scout_model_runs").select("gameweek,is_current,model_version").eq("id",runId).single(),
+        sb.from("scout_model_runs").select("id,gameweek,model_version").eq("is_current",true).single()
       ])
       if(candidateQ.error)throw candidateQ.error
       if(activeQ.error)throw activeQ.error
       const candidateWeek=Number(candidateQ.data.gameweek)
+      if(candidateWeek===15&&Number(activeQ.data.gameweek)===15&&
+         jointLabel(activeQ.data.model_version)&&!jointLabel(candidateQ.data.model_version))
+        return Response.json({error:"JOINT_RELEASE_SAME_WEEK_DOWNGRADE_BLOCKED"},{status:409})
+      if(runId===JOINT_RELEASE_ANCHOR&&!candidateQ.data.is_current){
+        const first=await sb.from("scout_match_predictions").select("kickoff_at").eq("run_id",runId)
+          .order("kickoff_at",{ascending:true}).limit(1).single()
+        if(first.error)throw first.error
+        const cutoff=Date.parse(first.data.kickoff_at)-3600000
+        if(activeQ.data.id!==JOINT_STANDARD_MH15||!Number.isFinite(cutoff)||Date.now()>=cutoff)
+          return Response.json({error:"JOINT_RELEASE_PARENT_OR_DEADLINE_CHANGED"},{status:409})
+      }
       if(candidateWeek===Number(activeQ.data.gameweek)&&!candidateQ.data.is_current){
         const finalQ=await sb.from("scout_match_history")
           .select("match_id,match_status,home_goals,away_goals")

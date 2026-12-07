@@ -1,6 +1,7 @@
+import {checkedJointConfig,isJointModel,jointAnchorBenchmark,jointAnchorId,jointMetaKey,jointWeek,nextWeeklyModel,rebindJointPlan,releaseFactors} from "./jointReleasePolicy.mjs"
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2"
 import {applyOfficialMinutesEvidence,firstRecordedRate,observedPer90} from "./externalRole.mjs"
-import {validFinalWeeklyPlayerRow} from "./closureSource.mjs"
+import {MH14_INDEPENDENT_SOURCE,validFinalWeeklyPlayerRow} from "./closureSource.mjs"
 import {risingMinutesMomentum,trustedMinute} from "./momentum.mjs"
 import {stabilizeVerifiedStarter} from "./verifiedStarter.mjs"
 import {freezeKeeperSot} from "./keeperShotEvidence.mjs"
@@ -236,7 +237,12 @@ async function sourceStatus(sb:any,current:any){
     if(!finalByMatch.has(id))finalByMatch.set(id,new Set())
     finalByMatch.get(id)!.add(Number(row.player_id))
   }
-  const finalizedPlayerCoverage=validFinalRows&&
+  const mh14AuditedSource=gw!==14 || !finalActiveRows.some((w:any)=>w.source_kind===MH14_INDEPENDENT_SOURCE) ||
+    (finalActiveRows.every((w:any)=>w.source_kind===MH14_INDEPENDENT_SOURCE) &&
+     finalActiveRows.filter((w:any)=>Number(w.minutes)>0).length===273 &&
+     finalActiveRows.reduce((n:number,w:any)=>n+Number(w.points),0)===750 &&
+     finalActiveRows.reduce((n:number,w:any)=>n+Number(w.bonus_points),0)===90);
+  const finalizedPlayerCoverage=validFinalRows&&mh14AuditedSource&&
     finalActiveIds.size===activeIds.size&&
     finalActiveRows.length===activeIds.size&&
     [...finalByMatch.values()].every(ids=>ids.size>=22)&&
@@ -296,6 +302,7 @@ async function fetchVerifiedTeamFormations(sb:any,targetWeek:number,players:any[
 async function prepare(sb:any,current:any,status:any,body:any={}){
   if(!status.ready_to_advance)throw new Error("SOURCE_NOT_READY")
   const target=Number(status.target_gameweek)
+  const modelVersion=nextWeeklyModel(current,target)
   const goalConfigQ=await sb.from("scout_goal_distribution_config")
     .select("version,alpha_used,gate_benchmark").eq("active",true).order("created_at",{ascending:false}).limit(1).maybeSingle()
   if(goalConfigQ.error)throw goalConfigQ.error
@@ -341,14 +348,14 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
     const upd=await sb.from("scout_model_runs").update({
       status:"building",simulation_count:0,generated_at:new Date().toISOString(),
       source_updated_at:status.latest_source_at,source_cutoff:status.latest_source_at,
-      code_sha:codeSha,config_version:configVersion,input_snapshot_hash:null
+      code_sha:codeSha,config_version:configVersion,input_snapshot_hash:null,model_version:modelVersion
     }).eq("id",runId)
     if(upd.error)throw upd.error
   }else{
     runId=crypto.randomUUID()
     const ins=await sb.from("scout_model_runs").insert({
       id:runId,gameweek:target,
-      model_version:String(current.model_version||"ScoutPlus 3.3").replace(/(GW|MH)\s*\d+/i,"GW"+target),
+      model_version:modelVersion,
       generated_at:new Date().toISOString(),source_updated_at:status.latest_source_at,source_cutoff:status.latest_source_at,
       simulation_count:0,status:"building",is_current:false,notes:key+" • fail-closed weekly lifecycle",
       code_sha:codeSha,config_version:configVersion
@@ -698,7 +705,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
     own_goal_fraction:n(priorMetaQ.data.own_goal_fraction,.031),simulation_seed:2026000000+target*1000,
     source_note:key+" • generated from closed MH"+current.gameweek,
     formations:priorMetaQ.data.formations,team_formations:verifiedFormations.formations,
-    lineup_factors:{...(priorMetaQ.data.lineup_factors||{}),goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true,
+    lineup_factors:{...releaseFactors(priorMetaQ.data.lineup_factors),goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true,
       verified_formations_v1:verifiedFormations.changed_teams,
       verified_formation_scenarios_v1:verifiedFormations.scenarios}
   }
@@ -776,6 +783,13 @@ async function loadCurrentForwardFeedback(sb:any,gameweek:number){
     forwardFeedbackRate("FWD",x.xfp,x.x_minutes,true)<1)
   if(selected.length<3)throw new Error("MH10_FORWARD_FEEDBACK_COHORT_TOO_SMALL")
   return {reference,config:cfg,validation:evaluation,selected: selected.length}
+}
+
+async function boundReleasePlan(sb:any,gw:number,runId:string,benchmark:string,inputs:any[]){
+  const q=await sb.from("scout_replay_input_meta").select("lineup_factors")
+    .eq("gameweek",jointWeek).eq("benchmark_version",jointAnchorBenchmark).single()
+  if(q.error)throw q.error
+  return rebindJointPlan(q.data?.lineup_factors?.[jointMetaKey],{gameweek:gw,runId,benchmark,players:inputs})
 }
 
 async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
@@ -915,9 +929,10 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
   const minInterval=!snapshotAllowed?2:hoursUntilDeadline<=12?2:hoursUntilDeadline<=48?6:24
   const generatedAge=ageHours(current.generated_at)
   const codeSha=String(body.code_sha||"").trim()||null
-  const configVersion=goalConfigQ.data?.version
+  const baseConfigVersion=goalConfigQ.data?.version
     ?[goalConfigQ.data.version,goalConfigQ.data.alpha_used!=null?`alpha=${goalConfigQ.data.alpha_used}`:null,goalConfigQ.data.gate_benchmark||null].filter(Boolean).join('|')
     :null
+  const {joint,configVersion}=checkedJointConfig(current,baseConfigVersion)
   const sourceAdvanced=!current.source_updated_at||new Date(latestSourceAt).getTime()>new Date(current.source_updated_at).getTime()+60_000
   const configChanged=Boolean(configVersion)&&String(current.config_version||"")!==String(configVersion)
   const codeChanged=Boolean(codeSha)&&String(current.code_sha||"")!==String(codeSha)
@@ -996,6 +1011,14 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     .order("generated_at",{ascending:false}).limit(1).maybeSingle()
   if(existing.error)throw existing.error
   if(existing.data){
+    if(joint){
+      const existingMeta=await sb.from("scout_replay_input_meta").select("lineup_factors")
+        .eq("gameweek",gw).eq("benchmark_version",benchmark).single()
+      if(existingMeta.error)throw existingMeta.error
+      const existingPlan=existingMeta.data?.lineup_factors?.[jointMetaKey]
+      if(existingPlan?.run_id!==existing.data.id||existingPlan?.benchmark_version!==benchmark)
+        throw new Error("JOINT_RELEASE_REUSED_PLAN_MISMATCH")
+    }
     const reusedQ=await sb.from("scout_replay_player_inputs")
       .select("player_id",{head:true,count:"exact"}).eq("gameweek",gw)
       .eq("benchmark_version",benchmark)
@@ -1009,7 +1032,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     return {
       suspension_return_policy:"verified-xi-ban-return-v2",
       source_window_applied_players:Number(reusedQ.count||0),
-      refresh_required:true,reused:true,snapshot_allowed:snapshotAllowed,run_id:existing.data.id,parent_run_id:current.id,gameweek:gw,benchmark,
+      refresh_required:true,reused:true,snapshot_allowed:snapshotAllowed&&!joint,run_id:existing.data.id,parent_run_id:current.id,gameweek:gw,benchmark,
       latest_source_at:latestSourceAt,deadline_at:new Date(deadline).toISOString(),
       min_interval_hours:minInterval,input_snapshot_hash:existing.data.input_snapshot_hash||null
     }
@@ -1268,6 +1291,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
       " applied="+sourceWindowAppliedPlayers)
   }
   const runId=crypto.randomUUID()
+  const jointPlan=joint?await boundReleasePlan(sb,gw,runId,benchmark,inputRows):null
   const anchoredMatchInputs=new Map(((stableMatchesQ.data||matchesQ.data)||[]).map((x:any)=>[Number(x.match_id),x]))
   // Anchored non-intraday match lambdas prevent the same form boost
   // compounding on hourly/current-gameweek refreshes.
@@ -1314,7 +1338,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     latestMetaQ.data.team_formations,new Date(kickoff).toISOString())
   const meta={...latestMetaQ.data,benchmark_version:benchmark,created_at:new Date().toISOString(),
     team_formations:verifiedFormations.formations,
-    lineup_factors:{...(latestMetaQ.data.lineup_factors||{}),goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true,
+    lineup_factors:{...releaseFactors(latestMetaQ.data.lineup_factors,jointPlan),goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true,
       verified_formations_v1:verifiedFormations.changed_teams,
       verified_formation_scenarios_v1:verifiedFormations.scenarios,
       verified_team_advanced_v1:verifiedTeamAdvanced},
@@ -1414,12 +1438,13 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     gameweek:gw,benchmark,
     players:inputRows.map((x:any)=>[x.player_id,x.club_id,x.position,x.price,x.availability,x.role_probability,x.bench_weight,x.durations,x.duration_weights,x.rates,x.sub_role,x.role_side]),
     matches:matchInputs.map((x:any)=>[x.match_id,x.home_team_id,x.away_team_id,x.home_lambda,x.away_lambda]),
-    goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true
+    goalkeeper_sot_v1:keeperShotEvidence,adaptive_lineup_temperature_v1:true,
+    ...(jointPlan?{[jointMetaKey]:jointPlan}:{})
   })
   const runUpdate=await sb.from("scout_model_runs").update({input_snapshot_hash:inputHash}).eq("id",runId)
   if(runUpdate.error)throw runUpdate.error
   return {
-    refresh_required:true,snapshot_allowed:snapshotAllowed,run_id:runId,parent_run_id:current.id,gameweek:gw,benchmark,
+    refresh_required:true,snapshot_allowed:snapshotAllowed&&!joint,run_id:runId,parent_run_id:current.id,gameweek:gw,benchmark,
     latest_source_at:latestSourceAt,deadline_at:new Date(deadline).toISOString(),
     min_interval_hours:minInterval,input_snapshot_hash:inputHash,
     source_window_applied_players:sourceWindowAppliedPlayers,
@@ -1548,7 +1573,7 @@ Deno.serve(async(req:Request)=>{
       const run=runQ.data
       const gw=Number(run.gameweek)
       const noteBenchmark=String((run.notes||"").split(" • ")[1]||"").trim()
-      let benchmark=String(body.benchmark||
+      let benchmark=String(body.benchmark||(runId===jointAnchorId?jointAnchorBenchmark:null)||
         ((noteBenchmark.startsWith("weekly-auto-mh")||noteBenchmark.startsWith("intraday-mh"))?noteBenchmark:"")).trim()
       // Weekly candidate notes contain a lifecycle key + human prose,
       // not the replay benchmark; resolve metadata instead of guessing.
@@ -1643,6 +1668,22 @@ Deno.serve(async(req:Request)=>{
         inferred_weak_zones:weakZones.length,
         no_writes:true
       },{status:pass?200:409})
+    }
+    if(action==="audit_joint_release"){
+      const [candidate,inputs,config,fixture]=await Promise.all([
+        sb.from("scout_model_runs").select("id,gameweek,model_version,config_version,status,is_current,simulation_count").eq("id",jointAnchorId).single(),
+        sb.from("scout_replay_player_inputs").select("player_id,availability").eq("gameweek",jointWeek).eq("benchmark_version",jointAnchorBenchmark).order("player_id"),
+        sb.from("scout_goal_distribution_config").select("version,alpha_used,gate_benchmark").eq("active",true).order("created_at",{ascending:false}).limit(1).single(),
+        sb.from("scout_match_predictions").select("kickoff_at").eq("run_id",jointAnchorId).order("kickoff_at",{ascending:true}).limit(1).single()
+      ])
+      for(const q of [candidate,inputs,config,fixture])if(q.error)throw q.error
+      const base=[config.data.version,config.data.alpha_used!=null?`alpha=${config.data.alpha_used}`:null,config.data.gate_benchmark].filter(Boolean).join("|")
+      const binding=checkedJointConfig(candidate.data,base)
+      const probe=await boundReleasePlan(sb,jointWeek,"release-audit-no-run","release-audit-no-benchmark",inputs.data)
+      const pass=binding.joint&&isJointModel(candidate.data)&&candidate.data.status==="ready"&&candidate.data.simulation_count===50000&&probe.targets.length===456
+      const cutoff=Date.parse(fixture.data.kickoff_at)-3600000
+      return Response.json({ok:pass,pass,run_id:jointAnchorId,current_run_id:current.id,
+        before_deadline:Date.now()<cutoff,players:probe.targets.length,no_writes:true},{status:pass?200:409})
     }
     if(action==="status")return Response.json({ok:true,...status})
     if(action==="close_backtest"){

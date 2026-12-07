@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "kind": "iterated_pre_kickoff_replay",
+  "weeks": [
+    {
+      "gw": 13,
+      "N": 50000,
+      "effective": 0.7886546028907615,
+      "slowestMs": 565.2242350000001,
+      "b": {
+        "mae": 1.4297773245614036,
+        "minutes": 22.1955996491228,
+        "played": 1.8001284782608706,
+        "crps": 0.9189087528587807,
+        "dnp30": 41,
+        "surprise": 20
+      },
+      "c": {
+        "mae": 1.4142720614035085,
+        "minutes": 21.71536662280701,
+        "played": 1.7920159420289863,
+        "crps": 0.9071647512219365,
+        "dnp30": 39,
+        "surprise": 20
+      }
+    },
+    {
+      "gw": 14,
+      "N": 50000,
+      "effective": 0.7703803297424395,
+      "slowestMs": 571.7011920000004,
+      "b": {
+        "mae": 1.531488289473685,
+        "minutes": 22.122987807017548,
+        "played": 1.9773058608058602,
+        "crps": 1.0050954372833387,
+        "dnp30": 43,
+        "surprise": 18
+      },
+      "c": {
+        "mae": 1.5203765350877192,
+        "minutes": 21.564287105263144,
+        "played": 1.9770473992673983,
+        "crps": 0.9990198025938611,
+        "dnp30": 43,
+        "surprise": 15
+      }
+    }
+  ],
+  "target_health": {
+    "gw": 15,
+    "N": 50000,
+    "effective": 0.779018737900285,
+    "slowestMs": 527.4341970000005,
+    "b": null,
+    "c": null
+  },
+  "payload_sha256": "fd4b9834a7aee604dcb1e1b6cdd701a2dfb8e03acfbce283691eff918e975e7b",
+  "replay_artifact_sha256": [
+    "f1ec5b200bb415806da7b456e28bddaf602d13587e342051f619fd508d8a7fbe",
+    "6bef979dc28d6b84515402d9a4462867593b276442c8f6f6c1017f574e80fef3"
+  ],
+  "limitations": "MH13–14 reused during development; source-dated pre-kickoff inputs and final scoring labels, no untouched prospective result."
+}
