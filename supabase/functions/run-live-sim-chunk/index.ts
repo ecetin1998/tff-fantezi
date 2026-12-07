@@ -239,7 +239,7 @@ Deno.serve(async(req)=>{
       const minDraws=rows.length?Math.min(...rows.map(x=>Number(x.draws)||0)):0;
       const maxDraws=rows.length?Math.max(...rows.map(x=>Number(x.draws)||0)):0;
       const expectedPlayers=Number(inputCount.count||0);
-      if(!expectedPlayers||rows.length!==expectedPlayers||minDraws!==50000||maxDraws!==50000){
+      if(!expectedPlayers||rows.length!==expectedPlayers||minDraws<50000||maxDraws<50000||(tagged&&(minDraws!==50000||maxDraws!==50000))){
         return Response.json({error:"accumulator incomplete",rows:rows.length,expected_players:expectedPlayers,min_draws:minDraws,max_draws:maxDraws},{status:409});
       }
       const finalized=await sb.rpc("scout_finalize_simulation_run",{
