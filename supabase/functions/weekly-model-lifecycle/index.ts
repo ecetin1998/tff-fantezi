@@ -1,6 +1,6 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2"
 import {applyOfficialMinutesEvidence,firstRecordedRate,observedPer90} from "./externalRole.mjs"
-import {validFinalWeeklyPlayerRow} from "./closureSource.mjs"
+import {MH14_INDEPENDENT_SOURCE,validFinalWeeklyPlayerRow} from "./closureSource.mjs"
 import {risingMinutesMomentum,trustedMinute} from "./momentum.mjs"
 import {stabilizeVerifiedStarter} from "./verifiedStarter.mjs"
 import {freezeKeeperSot} from "./keeperShotEvidence.mjs"
@@ -236,7 +236,12 @@ async function sourceStatus(sb:any,current:any){
     if(!finalByMatch.has(id))finalByMatch.set(id,new Set())
     finalByMatch.get(id)!.add(Number(row.player_id))
   }
-  const finalizedPlayerCoverage=validFinalRows&&
+  const mh14AuditedSource=gw!==14 || !finalActiveRows.some((w:any)=>w.source_kind===MH14_INDEPENDENT_SOURCE) ||
+    (finalActiveRows.every((w:any)=>w.source_kind===MH14_INDEPENDENT_SOURCE) &&
+     finalActiveRows.filter((w:any)=>Number(w.minutes)>0).length===273 &&
+     finalActiveRows.reduce((n:number,w:any)=>n+Number(w.points),0)===750 &&
+     finalActiveRows.reduce((n:number,w:any)=>n+Number(w.bonus_points),0)===90);
+  const finalizedPlayerCoverage=validFinalRows&&mh14AuditedSource&&
     finalActiveIds.size===activeIds.size&&
     finalActiveRows.length===activeIds.size&&
     [...finalByMatch.values()].every(ids=>ids.size>=22)&&
