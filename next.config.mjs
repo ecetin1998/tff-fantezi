@@ -25,5 +25,6 @@ const nextConfig={reactStrictMode:true,poweredByHeader:false,async headers(){ret
   {source:'/:path*',headers:securityHeaders},
   ...publicEdgeRoutes.map(source=>({source,headers:publicEdgeCacheHeaders})),
   ...privateEdgeRoutes.map(source=>({source,headers:privateEdgeCacheHeaders})),
+  {source:'/profile/takim-karsilastirma/:path*',headers:[...privateEdgeCacheHeaders,{key:'Cache-Control',value:'private, no-store'},{key:'X-Robots-Tag',value:'noindex, nofollow, noarchive'}]},
 ]}}
 export default nextConfig

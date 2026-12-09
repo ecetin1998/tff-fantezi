@@ -1,0 +1,28 @@
+.panel { max-width: 1150px; margin: 0 auto; display: grid; gap: 20px; }
+.panel h1,.panel h2,.panel h3,.panel p { margin: 0; }
+.panel > section { min-width:0; }
+.head { display:flex; gap:14px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+.filters,.weekly,.compare { display:grid; gap:12px; }
+.filters { grid-template-columns:1fr 1fr 1fr auto; align-items:end; }
+.weekly { grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:10px; }
+.compare { grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:14px; }
+.team { display:grid; align-content:start; gap:8px; min-width:0; }
+.score { font-size:clamp(1.5rem,4vw,2.3rem); font-variant-numeric:tabular-nums; line-height:1; }
+.teamMeta { font-size:.86rem; line-height:1.45; }
+.list { min-width:0; padding:9px; border:1px solid var(--border,#dbe1e8); border-radius:10px; }
+.list h3 { overflow-wrap:anywhere; font-size:1rem; }
+.list ul { list-style:none; padding:0; margin:6px 0 0; }
+.list li { display:flex; gap:6px; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border,#dbe1e8); overflow-wrap:anywhere; }
+.list li:last-child { border:0; }
+.list li span { min-width:0; }
+.list small { display:block; opacity:.76; }
+.list h3 small { display:inline; margin-inline-start:.35em; }
+.scroll { overflow-x:auto; margin:12px 0; }
+.standings { width:100%; text-align:left; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.standings td,.standings th { padding:8px; border-bottom:1px solid var(--border,#dbe1e8); }
+.filters label,.editor label { display:grid; gap:5px; min-width:0; font-weight:600; }
+.filters select,.editor input,.editor textarea { width:100%; min-width:0; padding:8px; border-radius:8px; border:1px solid var(--border,#dbe1e8); background:var(--surface,#fff); color:var(--text,#14213a); font:inherit; }
+.editor form { display:grid; gap:10px; max-width:680px; margin-top:10px; }
+.editor textarea { resize:vertical; }
+@media(max-width:700px) { .filters,.weekly { grid-template-columns:repeat(2,minmax(0,1fr)); } .compare { grid-template-columns:1fr; } .standings td,.standings th { padding:6px; font-size:.82rem; } }
+@media(max-width:360px) { .filters,.weekly { grid-template-columns:1fr; } }
