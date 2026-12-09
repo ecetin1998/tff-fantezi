@@ -5,6 +5,7 @@ import {sendProfileEmailVerification} from '@/app/actions'
 import VerifyEmailButton from '@/components/VerifyEmailButton'
 import {createClient} from '@/lib/supabase/server'
 import {getAuthState} from '@/lib/data'
+import {isPrivateLeagueOwner,privateLeaguePath} from '@/lib/privateLeague.mjs'
 
 export const metadata={
   title:'Profilim',
@@ -87,6 +88,7 @@ export default async function Profile({searchParams}){
     <div className="profile-actions">
       <Link className="cta" href="/squad">Benim Kadrom</Link>
       <Link className="secondary" href="/players">Oyuncu Analizi</Link>
+      {isPrivateLeagueOwner(user)?<Link className="secondary" prefetch={false} href={privateLeaguePath}>Takım Karşılaştırması</Link>:null}
       {!isPro?<Link className="secondary" href="/pricing">Gelişmiş özellikleri gör</Link>:null}
     </div>
   </div>
