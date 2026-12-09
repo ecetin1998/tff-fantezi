@@ -107,7 +107,13 @@ rm -f "$filtered_body"
 private_headers="$(mktemp)"
 private_body="$(mktemp)"
 private_code="$(curl -sS -D "$private_headers" -o "$private_body" -w '%{http_code}' "$BASE_URL/profile/takim-karsilastirma?week=14")"
-[[ "$private_code" == "404" ]] || { cat "$private_headers" >&2; echo "anonymous private league HTTP $private_code" >&2; exit 1; }
+# The root loading boundary can start a streamed HTML response before notFound().
+# Accept its HTTP 200 only with Next's explicit 404 digest and no panel payload.
+if [[ "$private_code" != "404" ]]; then
+  [[ "$private_code" == "200" ]] && grep -Fq 'NEXT_HTTP_ERROR_FALLBACK;404' "$private_body" || {
+    cat "$private_headers" >&2; echo "anonymous private league HTTP $private_code" >&2; exit 1;
+  }
+fi
 grep -Eiq '^cache-control:.*(private|no-store)' "$private_headers"
 grep -Eiq '^x-robots-tag:.*noindex' "$private_headers"
 ! grep -q 'SADECE ADMİNPRO' "$private_body" || { echo "Private league content leaked" >&2; exit 1; }
