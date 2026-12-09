@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { isPrivateLeagueOwner, parsePrivateLineup, privateLeaguePath, toWeek, validateArchive } from '@/lib/privateLeague.mjs'
+import { isPrivateLeagueOwner, parsePrivateLineup, privateLeaguePath, toWeek, validateArchive, validateMatchDetail, matchRosterSnapshot, privateLeagueMatchScores } from '@/lib/privateLeague.mjs'
 
 export async function savePrivateLeagueEntry(_previous, form) {
   const supabase = await createClient()
@@ -29,4 +29,37 @@ export async function savePrivateLeagueEntry(_previous, form) {
   if(saveError || !saved) return {error:'Arşiv kaydedilemedi; sayfayı yenileyip tekrar dene.'}
   revalidatePath(privateLeaguePath)
   return {success:'Haftalık takım kaydı güncellendi.'}
+}
+
+export async function savePrivateLeaguePlayerPoints(_previous, form) {
+  const supabase=await createClient()
+  const {data,error:authError}=await supabase.auth.getUser()
+  const user=data?.user
+  if(authError||!isPrivateLeagueOwner(user)) return {error:'Bu işlem için yetkin yok.'}
+  const week=toWeek(form.get('week')), revision=Number(form.get('revision'))
+  if(!week||!Number.isSafeInteger(revision)||revision<1) return {error:'Hafta geçersiz.'}
+  const {data:row,error}=await supabase.from('scout_private_league_archive').select('payload,revision').eq('owner_id',user.id).maybeSingle()
+  if(error||!row||!validateArchive(row.payload)) return {error:'Arşiv okunamadı.'}
+  if(row.revision!==revision) return {error:'Kayıt değişmiş. Sayfayı yenileyip tekrar dene.'}
+  const selected=row.payload.weeks.find(w=>w.week===week), detail=selected?.matchDetail
+  if(!validateMatchDetail(detail)||detail.rosterSnapshot!==matchRosterSnapshot(selected)){
+    return {error:'Kadro veya kart değiştiği için maç dökümü güncel değil. Puanlar değiştirilmedi.'}
+  }
+  const previous=privateLeagueMatchScores(detail).totals
+  if(!previous.every((score,i)=>selected.teams[i].score===score)){
+    return {error:'Elle girilen takım toplamları maç dökümünden farklı. Puanlar değiştirilmedi.'}
+  }
+  for(const [i,p] of detail.players.entries()){
+    const raw=String(form.get('p'+i)??'').trim()
+    if(!/^-?\d{1,3}$/.test(raw)||Math.abs(Number(raw))>100) return {error:`${p.name} için -100 ile 100 arasında bir tam sayı gir.`}
+    p.score=Number(raw)
+  }
+  const {totals}=privateLeagueMatchScores(detail)
+  selected.teams.forEach((t,i)=>{t.score=totals[i]})
+  if(!validateArchive(row.payload)) return {error:'Takım toplamları geçersiz, kayıt değiştirilmedi.'}
+  const {data:saved,error:saveError}=await supabase.from('scout_private_league_archive')
+    .update({payload:row.payload,revision:revision+1,updated_at:new Date().toISOString()}).eq('owner_id',user.id).eq('revision',revision).select('revision').maybeSingle()
+  if(saveError||!saved) return {error:'Puanlar kaydedilemedi. Sayfayı yenileyip tekrar dene.'}
+  revalidatePath(privateLeaguePath)
+  return {success:'Oyuncu puanları ve dört takımın toplamları güncellendi.'}
 }

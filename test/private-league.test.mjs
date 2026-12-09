@@ -39,3 +39,38 @@ test('guard before read and mutation, owner-only RLS with no insert and no share
   assert.doesNotMatch(src[2],/grant[^;]*insert[^;]*authenticated/)
   assert.match(src[3],/takim-karsilastirma.*private, no-store/)
 })
+
+test('season history keeps ties, high/low spread and cumulative points while skipping incomplete weeks',async()=>{
+  const {privateLeagueSeason}=await import('../lib/privateLeague.mjs')
+  const t=score=>({score,card:'X',lineup:[]})
+  const data={teams:['A','B','C','D'],weeks:[{week:1,teams:[3,3,0,1].map(t)},{week:2,teams:[null,80,70,1].map(t)},{week:3,teams:[2,2,2,2].map(t)}]}
+  const [first,last]=privateLeagueSeason(data)
+  assert.deepEqual(first.leaders,['A','B']); assert.deepEqual(first.ranks,[1,1,4,3])
+  assert.equal(first.gap,3)
+  assert.deepEqual(last.cumulative,[5,5,2,3])
+})
+
+test('season roster analysis only compares complete squads and counts paid-off picks once per selection',async()=>{
+  const {privateLeagueSelections}=await import('../lib/privateLeague.mjs')
+  const lineup=parsePrivateLineup(list)
+  const out=privateLeagueSelections({weeks:[{week:2,teams:[{lineup},{lineup},{lineup:[]},{lineup}]}]})
+  assert.deepEqual(out.coverage,[{week:2,counts:[15,15,0,15]}])
+  assert.deepEqual(out.pairs[0],{a:0,b:1,weeks:1,xi:11,squad:15})
+  const pick=out.players.find(p=>p.name==='Test 2')
+  assert.deepEqual([pick.total,pick.xi,pick.bench,pick.weeks,pick.captain],[3,3,0,1,3])
+})
+
+test('match breakdown respects original card factors, distinguish no contribution and zero and guards missing points',async()=>{
+  const {privateLeagueMatchScores,validateMatchDetail}=await import('../lib/privateLeague.mjs')
+  const fixtures=[{date:'01.01.2026',time:'20:00',name:'A – B'},{date:'02.01.2026',time:'20:00',name:'C – D'}]
+  const players=Array.from({length:15},(_,i)=>({match:i===0?1:0,name:'Test '+i,position:'OS',score:i===0?0:2}))
+  const entry=players.map((_,player)=>({player,label:'As',factor:player===1?3:player>10?0:1}))
+  const detail={fixtures,players,teams:[entry,entry,entry,entry]}
+  assert.ok(validateMatchDetail(detail))
+  const {matches,totals}=privateLeagueMatchScores(detail)
+  assert.deepEqual(totals,[24,24,24,24])
+  assert.deepEqual(matches[1].points,[0,0,0,0])
+  assert.deepEqual(matches[1].cumulative,[24,24,24,24])
+  players[0].score=null
+  assert.deepEqual(privateLeagueMatchScores(detail).totals,[null,null,null,null])
+})
