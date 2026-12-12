@@ -50,7 +50,7 @@ jobs:
           }
           run_to_50k() {
             local slug="$1" gw="$2" benchmark="$3" run_id="$4" seed_base="$5"
-            local status_json players current maximum expected chunk seed raw code body after
+            local status_json players current maximum expected chunk chunk_size seed raw code body after
             status_json="$(call_status "$slug" "$gw" "$benchmark" "$run_id")"
             players="$(echo "$status_json" | jq -r '.players')"
             current="$(echo "$status_json" | jq -r '.min_draws')"
