@@ -1,7 +1,6 @@
 name: Paired model ablation holdout replay
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -40,19 +39,15 @@ jobs:
               token_exp="$payload"
             fi
           }
-
           call_fn() {
-            local slug="$1" gw="$2" benchmark="$3" run_id="$4" mode="$5" seed="${6:-}"
+            local slug="$1" gw="$2" benchmark="$3" run_id="$4" mode="$5"
             local url="${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=${mode}"
-            if [ -n "$seed" ]; then url="${url}&draws=500&seed=${seed}"; fi
             refresh_token
             curl -fsS -X POST "$url" -H "Authorization: Bearer $token"
           }
-
           call_status() {
             call_fn "$1" "$2" "$3" "$4" status
           }
-
           run_to_50k() {
             local slug="$1" gw="$2" benchmark="$3" run_id="$4" seed_base="$5"
             local status_json players current maximum expected chunk seed raw code body after
@@ -60,26 +55,24 @@ jobs:
             players="$(echo "$status_json" | jq -r '.players')"
             current="$(echo "$status_json" | jq -r '.min_draws')"
             maximum="$(echo "$status_json" | jq -r '.max_draws')"
-
             # Empty accumulators are valid starting points. Existing accumulators
-            # must contain all 456 players at one identical draw count; never reset.
+            # must contain all 456 players at one identical draw count.
             if [ "$players" -eq 0 ] && [ "$current" -eq 0 ] && [ "$maximum" -eq 0 ]; then
               current=0
             elif [ "$players" -ne 456 ] || [ "$current" -ne "$maximum" ] || [ "$current" -gt 50000 ]; then
               echo "Invalid accumulator state for $benchmark: $status_json"
               return 1
             fi
-
             while [ "$current" -lt 50000 ]; do
               chunk=$((current / 500))
               seed=$((seed_base + chunk * 1000))
               expected=$((current + 500))
               refresh_token
-              raw="$(curl -sS -w '\\n%{http_code}' -X POST \
+              raw="$(curl -sS -w '\n%{http_code}' -X POST \
                 "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=500&seed=${seed}" \
                 -H "Authorization: Bearer $token" || true)"
-              code="${raw##*$'\\n'}"
-              body="${raw%$'\\n'*}"
+              code="${raw##*$'\n'}"
+              body="${raw%$'\n'*}"
               if [ "$code" = "200" ] && echo "$body" | jq -e '.ok == true' >/dev/null; then
                 current="$expected"
               else
@@ -90,19 +83,31 @@ jobs:
                 if [ "$players" -eq 456 ] && [ "$after" -eq "$maximum" ] && [ "$after" -ge "$expected" ]; then
                   current="$after"
                 else
-                  echo "Chunk failed for $benchmark at seed $seed; response=$body status=$code state=$status_json"
-                  return 1
+                  refresh_token
+                  raw="$(curl -sS -w '\n%{http_code}' -X POST \
+                    "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=500&seed=${seed}" \
+                    -H "Authorization: Bearer $token" || true)"
+                  code="${raw##*$'\n'}"
+                  body="${raw%$'\n'*}"
+                  status_json="$(call_status "$slug" "$gw" "$benchmark" "$run_id")"
+                  players="$(echo "$status_json" | jq -r '.players')"
+                  after="$(echo "$status_json" | jq -r '.min_draws')"
+                  maximum="$(echo "$status_json" | jq -r '.max_draws')"
+                  if [ "$players" -ne 456 ] || [ "$after" -ne "$maximum" ] || [ "$after" -lt "$expected" ]; then
+                    echo "Chunk failed for $benchmark at seed $seed; response=$body status=$code state=$status_json"
+                    return 1
+                  fi
+                  current="$after"
                 fi
               fi
               echo "$benchmark: $current / 50000 draws"
             done
-
             status_json="$(call_status "$slug" "$gw" "$benchmark" "$run_id")"
             echo "$status_json" | jq -c .
             echo "$status_json" | jq -e '.players == 456 and .min_draws == 50000 and .max_draws == 50000' >/dev/null
           }
 
-          # Resume every benchmark in place. Never delete a partial accumulator.
+          # MH12 already has both 50K sides; the status check safely skips them.
           run_to_50k paired-ablation-sim-mh12 12 paired-ablation-mh12-candidate-20261212 \
             8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000
           run_to_50k paired-ablation-sim-mh12 12 paired-ablation-mh12-baseline-20261212 \
