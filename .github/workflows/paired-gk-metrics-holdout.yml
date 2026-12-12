@@ -1,4 +1,5 @@
 name: Paired GK saves and model ablation holdout
+# v2: atomic, idempotent main + keeper chunk commits
 
 on:
   workflow_dispatch: {}
