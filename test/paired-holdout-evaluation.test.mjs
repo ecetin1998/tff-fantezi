@@ -15,9 +15,9 @@ const rows = (sha, minutes, xfp, p6, saves) => [12,13].flatMap(gameweek => [
    six_plus_probability:p6,p25:1,p90:7}
 ]);
 const actuals = [12,13].flatMap(gameweek => [
-  {gameweek,player_id:1,is_final:true,source_kind:"fresh_closed_actual",position:"GK",
+  {gameweek,player_id:1,is_final:true,source_kind:"mh12_owner_approved_independent_score_events",position:"GK",
    minutes:90,points:6,saves:4,saves_source_verified:true},
-  {gameweek,player_id:2,is_final:true,source_kind:"fresh_closed_actual",position:"FWD",
+  {gameweek,player_id:2,is_final:true,source_kind:"mh12_owner_approved_independent_score_events",position:"FWD",
    minutes:0,points:0,dnp_source_verified:false}
 ]);
 
@@ -67,6 +67,35 @@ test("post-kickoff, open, wrong-SHA and duplicated actual rows are excluded",()=
   expectedCandidateCodeSha:"candidate-sha",expectedBaselineCodeSha:"baseline-sha"});
  assert.equal(dup.paired_player_weeks,1);
  assert.equal(dup.excluded_missing_or_duplicate,1);
+});
+
+test("production owner-approved source kinds are accepted; unknown sources and unverified DNP are excluded",()=>{
+ const kinds=[
+  "mh12_owner_approved_independent_score_events",
+  "mh13_owner_approved_highlightly_partial",
+  "mh13_owner_approved_roster_reconciled",
+  "mh13_owner_approved_tff_reconciled",
+  "mh14_owner_approved_tff_fotmob_events"
+ ];
+ const sourceActuals=kinds.flatMap((source_kind,i)=>[12,13].map(gameweek=>({
+  gameweek,player_id:100+i,is_final:true,source_kind,position:"MID",minutes:45,points:3
+ })));
+ const out=evaluatePairedHoldouts({weeks,baseline:[],candidate:[],actuals:sourceActuals,
+  expectedCandidateCodeSha:"candidate-sha",expectedBaselineCodeSha:"baseline-sha"});
+ assert.equal(out.paired_player_weeks,0);
+ const candidateRows=kinds.flatMap((source_kind,i)=>[12,13].map(gameweek=>({
+  gameweek,player_id:100+i,code_sha:"candidate-sha",position:"MID",predicted_minutes:40
+ })));
+ const baselineRows=kinds.flatMap((source_kind,i)=>[12,13].map(gameweek=>({
+  gameweek,player_id:100+i,code_sha:"baseline-sha",position:"MID",predicted_minutes:35
+ })));
+ const valid=evaluatePairedHoldouts({weeks,baseline:baselineRows,candidate:candidateRows,
+  actuals:sourceActuals,expectedCandidateCodeSha:"candidate-sha",expectedBaselineCodeSha:"baseline-sha"});
+ assert.equal(valid.paired_player_weeks,10);
+ const unknown=sourceActuals.map(x=>({...x,source_kind:"unverified_manual_import"}));
+ const rejected=evaluatePairedHoldouts({weeks,baseline:baselineRows,candidate:candidateRows,
+  actuals:unknown,expectedCandidateCodeSha:"candidate-sha",expectedBaselineCodeSha:"baseline-sha"});
+ assert.equal(rejected.paired_player_weeks,0);
 });
 
 test("zero-zero is admitted only with explicit independent DNP source; saves need verified source",()=>{
