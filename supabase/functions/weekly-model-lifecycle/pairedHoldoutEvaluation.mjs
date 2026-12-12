@@ -5,7 +5,7 @@ const round = (v, d = 4) => v === null ? null : Number(v.toFixed(d));
 const key = (gw, id) => `${Number(gw)}|${Number(id)}`;
 const empty = () => ({
   n: 0, minuteAbs: 0, minuteTP: 0, minuteFP: 0, minuteFN: 0,
-  xfpAbs: 0, brier: 0, brierN: 0, savesAbs: 0, savesSq: 0, savesN: 0,
+  xfpAbs: 0, xfpN: 0, brier: 0, brierN: 0, savesAbs: 0, savesSq: 0, savesN: 0,
   intervalScore: 0, intervalN: 0, intervalCovered: 0
 });
 const scoreInterval = (lo, hi, y, alpha = 0.35) =>
@@ -20,7 +20,7 @@ function add(group, forecast, actual) {
   if (pred30 && !actual30) group.minuteFP++;
   if (!pred30 && actual30) group.minuteFN++;
   if (finite(forecast.predicted_xfp) && finite(actual.points))
-    group.xfpAbs += Math.abs(n(forecast.predicted_xfp) - n(actual.points));
+    { group.xfpAbs += Math.abs(n(forecast.predicted_xfp) - n(actual.points)); group.xfpN++; }
   if (finite(forecast.six_plus_probability) && finite(actual.points)) {
     const p = n(forecast.six_plus_probability), y = n(actual.points) >= 6 ? 1 : 0;
     if (p >= 0 && p <= 1) { group.brier += (p - y) ** 2; group.brierN++; }
@@ -41,7 +41,7 @@ function finish(g) {
     n: g.n, minute_mae: g.n ? round(g.minuteAbs / g.n) : null,
     precision_30_plus: g.minuteTP + g.minuteFP ? round(g.minuteTP / (g.minuteTP + g.minuteFP)) : null,
     recall_30_plus: g.minuteTP + g.minuteFN ? round(g.minuteTP / (g.minuteTP + g.minuteFN)) : null,
-    xfp_mae: g.n ? round(g.xfpAbs / g.n) : null,
+    xfp_n: g.xfpN, xfp_mae: g.xfpN ? round(g.xfpAbs / g.xfpN) : null,
     six_plus_n: g.brierN, six_plus_brier: g.brierN ? round(g.brier / g.brierN) : null,
     saves_n: g.savesN, saves_mae: g.savesN ? round(g.savesAbs / g.savesN) : null,
     saves_mse: g.savesN ? round(g.savesSq / g.savesN) : null,
