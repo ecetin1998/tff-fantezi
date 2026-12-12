@@ -1,6 +1,7 @@
 name: Paired model ablation holdout replay
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -59,20 +60,26 @@ jobs:
             players="$(echo "$status_json" | jq -r '.players')"
             current="$(echo "$status_json" | jq -r '.min_draws')"
             maximum="$(echo "$status_json" | jq -r '.max_draws')"
-            if [ "$players" -ne 456 ] || [ "$current" -ne "$maximum" ] || [ "$current" -gt 50000 ]; then
+
+            # Empty accumulators are valid starting points. Existing accumulators
+            # must contain all 456 players at one identical draw count; never reset.
+            if [ "$players" -eq 0 ] && [ "$current" -eq 0 ] && [ "$maximum" -eq 0 ]; then
+              current=0
+            elif [ "$players" -ne 456 ] || [ "$current" -ne "$maximum" ] || [ "$current" -gt 50000 ]; then
               echo "Invalid accumulator state for $benchmark: $status_json"
               return 1
             fi
+
             while [ "$current" -lt 50000 ]; do
               chunk=$((current / 500))
               seed=$((seed_base + chunk * 1000))
               expected=$((current + 500))
               refresh_token
-              raw="$(curl -sS -w '\n%{http_code}' -X POST \
+              raw="$(curl -sS -w '\\n%{http_code}' -X POST \
                 "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=500&seed=${seed}" \
                 -H "Authorization: Bearer $token" || true)"
-              code="${raw##*$'\n'}"
-              body="${raw%$'\n'*}"
+              code="${raw##*$'\\n'}"
+              body="${raw%$'\\n'*}"
               if [ "$code" = "200" ] && echo "$body" | jq -e '.ok == true' >/dev/null; then
                 current="$expected"
               else
@@ -83,48 +90,29 @@ jobs:
                 if [ "$players" -eq 456 ] && [ "$after" -eq "$maximum" ] && [ "$after" -ge "$expected" ]; then
                   current="$after"
                 else
-                  refresh_token
-                  raw="$(curl -sS -w '\n%{http_code}' -X POST \
-                    "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=500&seed=${seed}" \
-                    -H "Authorization: Bearer $token" || true)"
-                  code="${raw##*$'\n'}"
-                  body="${raw%$'\n'*}"
-                  status_json="$(call_status "$slug" "$gw" "$benchmark" "$run_id")"
-                  players="$(echo "$status_json" | jq -r '.players')"
-                  after="$(echo "$status_json" | jq -r '.min_draws')"
-                  maximum="$(echo "$status_json" | jq -r '.max_draws')"
-                  if [ "$players" -ne 456 ] || [ "$after" -ne "$maximum" ] || [ "$after" -lt "$expected" ]; then
-                    echo "Chunk failed for $benchmark at seed $seed; response=$body status=$code state=$status_json"
-                    return 1
-                  fi
-                  current="$after"
+                  echo "Chunk failed for $benchmark at seed $seed; response=$body status=$code state=$status_json"
+                  return 1
                 fi
               fi
               echo "$benchmark: $current / 50000 draws"
             done
+
             status_json="$(call_status "$slug" "$gw" "$benchmark" "$run_id")"
             echo "$status_json" | jq -c .
             echo "$status_json" | jq -e '.players == 456 and .min_draws == 50000 and .max_draws == 50000' >/dev/null
           }
 
-          # MH12 resumes at 50,000 candidate / 17,000 baseline draws.
+          # Resume every benchmark in place. Never delete a partial accumulator.
           run_to_50k paired-ablation-sim-mh12 12 paired-ablation-mh12-candidate-20261212 \
             8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000
           run_to_50k paired-ablation-sim-mh12 12 paired-ablation-mh12-baseline-20261212 \
             8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000
 
-          # MH13 and MH14 have not started yet; initialize their isolated accumulators.
-          for benchmark in paired-ablation-mh13-candidate-20261212 paired-ablation-mh13-baseline-20261212; do
-            call_fn paired-ablation-sim-mh13-14 13 "$benchmark" d3ee6731-d0b0-426e-9e99-b1b33350cc06 reset
-          done
           run_to_50k paired-ablation-sim-mh13-14 13 paired-ablation-mh13-candidate-20261212 \
             d3ee6731-d0b0-426e-9e99-b1b33350cc06 2026013000
           run_to_50k paired-ablation-sim-mh13-14 13 paired-ablation-mh13-baseline-20261212 \
             d3ee6731-d0b0-426e-9e99-b1b33350cc06 2026013000
 
-          for benchmark in paired-ablation-mh14-candidate-20261212 paired-ablation-mh14-baseline-20261212; do
-            call_fn paired-ablation-sim-mh13-14 14 "$benchmark" caecf306-f389-404d-9d61-766037c1983d reset
-          done
           run_to_50k paired-ablation-sim-mh13-14 14 paired-ablation-mh14-candidate-20261212 \
             caecf306-f389-404d-9d61-766037c1983d 2026014000
           run_to_50k paired-ablation-sim-mh13-14 14 paired-ablation-mh14-baseline-20261212 \
