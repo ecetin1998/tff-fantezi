@@ -54,12 +54,16 @@ test("post-kickoff, open, wrong-SHA and duplicated actual rows are excluded",()=
  const dup=evaluatePairedHoldouts({weeks,baseline:rows("baseline-sha",60,3,.2,2),
   candidate:rows("candidate-sha",85,5,.5,4),actuals:[...actuals,actuals[0]],
   expectedCandidateCodeSha:"candidate-sha",expectedBaselineCodeSha:"baseline-sha"});
- assert.equal(dup.paired_player_weeks,0);
+ assert.equal(dup.paired_player_weeks,1);
+ assert.equal(dup.excluded_missing_or_duplicate,1);
 });
 
 test("zero-zero is admitted only with explicit independent DNP source; saves need verified source",()=>{
- const dnp={...actuals[1],dnp_source_verified:true};
- const noSaveSource=actuals.map(x=>x.player_id===1?{...x,saves_source_verified:false}:dnp);
+ const noSaveSource=actuals.map(x=>({
+  ...x,
+  dnp_source_verified:x.player_id===2,
+  saves_source_verified:false
+ }));
  const out=evaluatePairedHoldouts({weeks,baseline:rows("baseline-sha",60,3,.2,2),
   candidate:rows("candidate-sha",85,5,.5,4),actuals:noSaveSource,
   expectedCandidateCodeSha:"candidate-sha",expectedBaselineCodeSha:"baseline-sha"});
