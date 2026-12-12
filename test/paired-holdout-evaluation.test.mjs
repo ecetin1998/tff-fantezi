@@ -27,6 +27,7 @@ test("paired evaluator requires two closed pre-kickoff exact-SHA weeks and exclu
   expectedCandidateCodeSha:"candidate-sha",expectedBaselineCodeSha:"baseline-sha"});
  assert.equal(out.eligible,true);
  assert.deepEqual(out.eligible_weeks,[12,13]);
+ assert.deepEqual(out.paired_weeks,[12,13]);
  assert.equal(out.paired_player_weeks,2);
  assert.equal(out.excluded_unverified_zero,2);
  assert.equal(out.per_week.length,2);
@@ -36,6 +37,16 @@ test("paired evaluator requires two closed pre-kickoff exact-SHA weeks and exclu
  assert.equal(out.per_week[0].candidate.saves_mae,0);
  assert.equal(out.write_mode,"read_only");
  assert.equal(out.auto_promote,false);
+});
+
+test("one populated holdout week is insufficient even if two weeks are closed",()=>{
+ const out=evaluatePairedHoldouts({weeks,baseline:rows("baseline-sha",60,3,.2,2),
+  candidate:rows("candidate-sha",85,5,.5,4).filter(x=>x.gameweek===12),
+  actuals:actuals.filter(x=>x.gameweek===12),
+  expectedCandidateCodeSha:"candidate-sha",expectedBaselineCodeSha:"baseline-sha"});
+ assert.equal(out.paired_player_weeks,1);
+ assert.deepEqual(out.paired_weeks,[12]);
+ assert.equal(out.eligible,false);
 });
 
 test("post-kickoff, open, wrong-SHA and duplicated actual rows are excluded",()=>{
