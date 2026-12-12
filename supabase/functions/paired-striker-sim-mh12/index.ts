@@ -134,14 +134,8 @@ function credibleAttackWeights(position,role,rates=[],forecastXg=null){
       feedback>=.50&&feedback<=1?feedback:1;
     // Forward-only role allocation; keep source-derived expected chances
     // above short realized finishing streaks. Official Fantasy points unchanged.
-    // rates[15] is reserved for this shadow-only striker ablation:
-    // 0 = legacy (.75 xG/.25 goals; .70 xA/.30 assists), 1 = candidate (.82/.18).
-    // Missing marker retains the frozen candidate behavior.
-    const legacyForwardMix=rates[15]===0;
-    const goalQualityWeight=legacyForwardMix?.75:.82;
-    const assistQualityWeight=legacyForwardMix?.70:.82;
-    return {goal:Math.max(1e-6,(goalQualityWeight*xg+(1-goalQualityWeight)*goals)*eventFactor),
-      assist:Math.max(1e-6,(assistQualityWeight*xa+(1-assistQualityWeight)*assists)*eventFactor),
+    return {goal:Math.max(1e-6,(.82*xg+.18*goals)*eventFactor),
+      assist:Math.max(1e-6,(.82*xa+.18*assists)*eventFactor),
       adjustedXg:xg,adjustedXa:xa,eventFactor};
   }
   const prior=quality[norm(role)]
