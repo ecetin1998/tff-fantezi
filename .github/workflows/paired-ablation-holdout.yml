@@ -64,12 +64,15 @@ jobs:
               return 1
             fi
             while [ "$current" -lt 50000 ]; do
-              chunk=$((current / 500))
+              # Preserve the first 17.5K common-random-number chunks at 500.
+              # Use 250 after that to keep the DB merge payload below statement timeout.
+              if [ "$current" -lt 17500 ]; then chunk_size=500; else chunk_size=250; fi
+              chunk=$((current / chunk_size))
               seed=$((seed_base + chunk * 1000))
-              expected=$((current + 500))
+              expected=$((current + chunk_size))
               refresh_token
               raw="$(curl -sS -w '\n%{http_code}' -X POST \
-                "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=500&seed=${seed}" \
+                "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=${chunk_size}&seed=${seed}" \
                 -H "Authorization: Bearer $token" || true)"
               code="${raw##*$'\n'}"
               body="${raw%$'\n'*}"
@@ -85,7 +88,7 @@ jobs:
                 else
                   refresh_token
                   raw="$(curl -sS -w '\n%{http_code}' -X POST \
-                    "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=500&seed=${seed}" \
+                    "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=${chunk_size}&seed=${seed}" \
                     -H "Authorization: Bearer $token" || true)"
                   code="${raw##*$'\n'}"
                   body="${raw%$'\n'*}"
