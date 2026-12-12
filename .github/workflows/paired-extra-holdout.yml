@@ -127,17 +127,17 @@ jobs:
             fi
           }
 
-          # GK SOT blend: v4 for MH12, v5 for MH14; only frozen SOT weight differs.
-          run_to_50k paired-gksot-sim-mh12 12 paired-gksot-mh12-candidate-20261212 \
-            8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000 1
-          run_to_50k paired-gksot-sim-mh12 12 paired-gksot-mh12-baseline-20261212 \
-            8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000 1
+          # GK SOT blend: MH13/MH14 v5; MH13 saves-only diagnostics, MH14 full GK scoring holdout.
+          run_to_50k paired-gksot-sim-mh13-14 13 paired-gksot-mh13-candidate-20261212 \
+            d3ee6731-d0b0-426e-9e99-b1b33350cc06 2026013000 1
+          run_to_50k paired-gksot-sim-mh13-14 13 paired-gksot-mh13-baseline-20261212 \
+            d3ee6731-d0b0-426e-9e99-b1b33350cc06 2026013000 1
           run_to_50k paired-gksot-sim-mh13-14 14 paired-gksot-mh14-candidate-20261212 \
             caecf306-f389-404d-9d61-766037c1983d 2026014000 1
           run_to_50k paired-gksot-sim-mh13-14 14 paired-gksot-mh14-baseline-20261212 \
             caecf306-f389-404d-9d61-766037c1983d 2026014000 1
 
-          # Striker allocation: identical snapshots; FWD rates[15] selects legacy or candidate mix.
+          # Active FOR feedback: eligible FWDs receive rates[14]=0.65 vs baseline 1.0.
           run_to_50k paired-striker-sim-mh12 12 paired-striker-mh12-candidate-20261212 \
             8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000 0
           run_to_50k paired-striker-sim-mh12 12 paired-striker-mh12-baseline-20261212 \
