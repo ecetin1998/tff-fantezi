@@ -11,6 +11,19 @@ const empty = () => ({
 const scoreInterval = (lo, hi, y, alpha = 0.35) =>
   (hi - lo) + (2 / alpha) * Math.max(0, lo - y) + (2 / alpha) * Math.max(0, y - hi);
 
+// Exact owner-approved closure source kinds currently present in production.
+// Keep this allowlist explicit: a generic "final" flag is not source provenance.
+const approvedActualSources = new Set([
+  "fresh_closed_actual",
+  "mh12_owner_approved_independent_score_events",
+  "mh13_owner_approved_highlightly_partial",
+  "mh13_owner_approved_roster_reconciled",
+  "mh13_owner_approved_tff_reconciled",
+  "mh14_owner_approved_tff_fotmob_events"
+]);
+const hasApprovedActualSource = actual =>
+  approvedActualSources.has(String(actual.source_kind || ""));
+
 function add(group, forecast, actual) {
   const pm = n(forecast.predicted_minutes), am = n(actual.minutes);
   group.n++;
@@ -88,12 +101,13 @@ export function evaluatePairedHoldouts({ weeks = [], baseline = [], candidate = 
     if (duplicateKeys.has(rowKey)) continue;
     const bf = b.map.get(rowKey), actual = a.map.get(rowKey);
     if (!bf || !actual || !finite(f.predicted_minutes) || !finite(bf.predicted_minutes) ||
-        !finite(actual.minutes) || !finite(actual.points) || actual.is_final !== true) {
+        !finite(actual.minutes) || !finite(actual.points) || actual.is_final !== true ||
+        !hasApprovedActualSource(actual)) {
       excludedMissingOrDuplicate++; continue;
     }
     const played = n(actual.minutes) > 0;
     const verifiedDnp = n(actual.minutes) === 0 && n(actual.points) === 0 &&
-      actual.dnp_source_verified === true && actual.source_kind === "fresh_closed_actual";
+      actual.dnp_source_verified === true && hasApprovedActualSource(actual);
     if (!played && !verifiedDnp) { excludedUnverifiedZero++; continue; }
     if (f.code_sha !== expectedCandidateCodeSha || bf.code_sha !== expectedBaselineCodeSha) {
       excludedMissingOrDuplicate++; continue;
