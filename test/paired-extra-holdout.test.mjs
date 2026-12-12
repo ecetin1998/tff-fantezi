@@ -11,7 +11,7 @@ test('GK shadow replay stores raw keeper saves before merging simulation accumul
   for (const source of [mh12, mh1314]) {
     assert.match(source, /keeperSaveSums|sum_saves/);
     assert.match(source, /scout_replay_keeper_saves_chunks/);
-    assert.match(source, /sum_saves:keeperSaveSums\[i\]/);
+    assert.match(source, /sum_saves:(?:keeperSaveSums\[i\]|r\.sum_saves)/);
     assert.ok(
       source.indexOf('.upsert(keeperRows') <
         source.indexOf('merge_replay_sim_chunk'),
