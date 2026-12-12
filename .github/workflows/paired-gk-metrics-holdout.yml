@@ -131,10 +131,10 @@ jobs:
           }
 
           # Isolate verified-recent-starter-v1: only role_probability differs; GK SOT weight stays 0.15.
-          run_to_50k 13 paired-starter-gk-mh13-candidate-20261212 d3ee6731-d0b0-426e-9e99-b1b33350cc06 2026013000
-          run_to_50k 13 paired-starter-gk-mh13-baseline-20261212 d3ee6731-d0b0-426e-9e99-b1b33350cc06 2026013000
-          run_to_50k 14 paired-starter-gk-mh14-candidate-20261212 caecf306-f389-404d-9d61-766037c1983d 2026014000
-          run_to_50k 14 paired-starter-gk-mh14-baseline-20261212 caecf306-f389-404d-9d61-766037c1983d 2026014000
+          run_to_50k 13 paired-starter-gk-v2-mh13-candidate-20261212 d3ee6731-d0b0-426e-9e99-b1b33350cc06 2026043000
+          run_to_50k 13 paired-starter-gk-v2-mh13-baseline-20261212 d3ee6731-d0b0-426e-9e99-b1b33350cc06 2026043000
+          run_to_50k 14 paired-starter-gk-v2-mh14-candidate-20261212 caecf306-f389-404d-9d61-766037c1983d 2026044000
+          run_to_50k 14 paired-starter-gk-v2-mh14-baseline-20261212 caecf306-f389-404d-9d61-766037c1983d 2026044000
 
           # Isolate goalkeeper SOT blend: player inputs identical; only SOT weights differ 0.15 vs 0.
           run_to_50k 13 paired-gksot-v2-mh13-candidate-20261212 d3ee6731-d0b0-426e-9e99-b1b33350cc06 2026033000
