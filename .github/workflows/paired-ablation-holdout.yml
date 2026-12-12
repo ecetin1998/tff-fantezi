@@ -33,7 +33,7 @@ jobs:
             local slug="$1" gw="$2" benchmark="$3" run_id="$4" mode="$5" seed="${6:-}"
             local url="${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=${mode}"
             if [ -n "$seed" ]; then
-              url="${url}&draws=10000&seed=${seed}"
+              url="${url}&draws=500&seed=${seed}"
             fi
             local response
             response="$(curl -fsS -X POST "$url" -H "Authorization: Bearer $token")"
@@ -45,7 +45,7 @@ jobs:
             for benchmark in "$candidate" "$baseline"; do
               call_fn "$slug" "$gw" "$benchmark" "$run_id" reset
             done
-            for chunk in 0 1 2 3 4; do
+            for chunk in $(seq 0 99); do
               seed=$((seed_base + chunk * 1000))
               call_fn "$slug" "$gw" "$candidate" "$run_id" run "$seed"
               call_fn "$slug" "$gw" "$baseline" "$run_id" run "$seed"
