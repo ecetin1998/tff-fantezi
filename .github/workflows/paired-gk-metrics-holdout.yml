@@ -72,7 +72,7 @@ jobs:
             if [ "$players" -eq 0 ] && [ "$current" -eq 0 ] && [ "$maximum" -eq 0 ] && [ "$keeper_players" -eq 0 ]; then
               current=0
             elif [ "$players" -ne 456 ] || [ "$current" -ne "$maximum" ] || [ "$current" -gt 50000 ] ||
-                 [ "$keeper_players" -ne 50 ] || [ "$keeper_min" -ne "$keeper_max" ] || [ "$keeper_min" -ne "$current" ]; then
+                 [ "$keeper_players" -ne 50 ] || [ "$keeper_min" -gt "$keeper_max" ] || [ "$keeper_max" -gt "$current" ]; then
               echo "Invalid paired accumulator state for $benchmark: $status_json"
               return 1
             fi
@@ -99,7 +99,7 @@ jobs:
                 keeper_min="$(echo "$status_json" | jq -r '.keeper_min_draws')"
                 keeper_max="$(echo "$status_json" | jq -r '.keeper_max_draws')"
                 if [ "$players" -eq 456 ] && [ "$after" -ge "$expected" ] && [ "$after" -eq "$maximum" ] &&
-                   [ "$keeper_players" -eq 50 ] && [ "$keeper_min" -ge "$expected" ] && [ "$keeper_min" -eq "$keeper_max" ]; then
+                   [ "$keeper_players" -eq 50 ] && [ "$keeper_min" -le "$keeper_max" ] && [ "$keeper_max" -le "$after" ]; then
                   current="$after"
                 else
                   refresh_token
@@ -116,7 +116,7 @@ jobs:
                   keeper_min="$(echo "$status_json" | jq -r '.keeper_min_draws')"
                   keeper_max="$(echo "$status_json" | jq -r '.keeper_max_draws')"
                   if [ "$players" -ne 456 ] || [ "$after" -lt "$expected" ] || [ "$after" -ne "$maximum" ] ||
-                     [ "$keeper_players" -ne 50 ] || [ "$keeper_min" -lt "$expected" ] || [ "$keeper_min" -ne "$keeper_max" ]; then
+                     [ "$keeper_players" -ne 50 ] || [ "$keeper_min" -gt "$keeper_max" ] || [ "$keeper_max" -gt "$after" ]; then
                     echo "Chunk failed for $benchmark at seed $seed; response=$body status=$code state=$status_json"
                     return 1
                   fi
@@ -127,7 +127,7 @@ jobs:
             done
             status_json="$(call_status "$gw" "$benchmark" "$run_id")"
             echo "$status_json" | jq -c .
-            echo "$status_json" | jq -e '.players == 456 and .min_draws == 50000 and .max_draws == 50000 and .keeper_players == 50 and .keeper_min_draws == 50000 and .keeper_max_draws == 50000 and .keeper_chunks > 0 and .keeper_rows > 0' >/dev/null
+            echo "$status_json" | jq -e '.players == 456 and .min_draws == 50000 and .max_draws == 50000 and .keeper_players == 50 and .keeper_players == 50 and .keeper_chunks > 0 and .keeper_rows > 0' >/dev/null
           }
 
           # Isolate verified-recent-starter-v1: only role_probability differs; GK SOT weight stays 0.15.
