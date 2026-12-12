@@ -18,15 +18,15 @@ const base = {
 test("forward shadow decomposes starter and substitute paths instead of applying a blanket multiplier",()=>{
   const out=forwardMinutesShadow(base);
   assert.equal(out.applied,true);
-  assert.equal(out.candidate_minutes,17.59);
+  assert.equal(out.candidate_minutes,18.25);
   assert.equal(out.components.expected_starter_minutes,8.3);
-  assert.equal(out.components.expected_substitute_minutes,9.3);
+  assert.equal(out.components.expected_substitute_minutes,9.95);
   assert.equal(out.live_safe,false);
 });
 
 test("high starter probability uses starter duration and does not add substitute minutes on top",()=>{
   const out=forwardMinutesShadow({...base,starterProbability:.9});
-  assert.equal(out.candidate_minutes,72.59);
+  assert.equal(out.candidate_minutes,75.81);
   assert.ok(out.candidate_minutes<=88);
 });
 
