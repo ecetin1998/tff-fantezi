@@ -1,6 +1,7 @@
 name: Paired model ablation holdout replay
 
 on:
+  workflow_dispatch: {}
   push:
     branches: [main]
     paths:
@@ -126,4 +127,14 @@ jobs:
           run_to_50k paired-ablation-sim-mh13-14 14 paired-ablation-mh14-baseline-20261212 \
             caecf306-f389-404d-9d61-766037c1983d 2026014000
 
-          echo "All six paired replay accumulators reached 50,000 draws. No live projection was finalized."
+          # Isolate starter-duration profiles from the neutral [78,88] fallback.
+          run_to_50k paired-ablation-sim-mh13-14 13 paired-duration-mh13-candidate-20261212 \
+            a13d0a7e-1f39-4c22-9d51-2c04c4d13213 2026013000
+          run_to_50k paired-ablation-sim-mh13-14 13 paired-duration-mh13-baseline-20261212 \
+            a13d0a7e-1f39-4c22-9d51-2c04c4d13213 2026013000
+          run_to_50k paired-ablation-sim-mh13-14 14 paired-duration-mh14-candidate-20261212 \
+            b14d0a7e-2f39-4c22-8d51-3c04c4d13214 2026014000
+          run_to_50k paired-ablation-sim-mh13-14 14 paired-duration-mh14-baseline-20261212 \
+            b14d0a7e-2f39-4c22-8d51-3c04c4d13214 2026014000
+
+          echo "All six role-ablation and four duration-ablation replay accumulators reached 50,000 draws. No live projection was finalized."
