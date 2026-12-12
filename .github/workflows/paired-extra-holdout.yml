@@ -1,0 +1,150 @@
+name: Paired striker and goalkeeper holdout replay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/paired-extra-holdout.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: paired-extra-holdout
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Run frozen-input striker and GK SOT paired replays
+        shell: bash
+        env:
+          SUPABASE_URL: https://nnoagjayvrwyjtizhnfz.supabase.co
+        run: |
+          set -euo pipefail
+          token=""
+          token_exp=0
+          refresh_token() {
+            local now payload
+            now="$(date +%s)"
+            if [ -z "$token" ] || [ "$now" -ge "$((token_exp - 60))" ]; then
+              token="$(curl -fsSL \
+                -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+                "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=tff-fantezi-scout" | jq -r '.value')"
+              test -n "$token"
+              payload="$(python -c 'import sys,base64,json; s=sys.argv[1].split(".")[1]; s += "=" * (-len(s) % 4); print(json.loads(base64.urlsafe_b64decode(s))["exp"])' "$token")"
+              token_exp="$payload"
+            fi
+          }
+          call_fn() {
+            local slug="$1" gw="$2" benchmark="$3" run_id="$4" mode="$5"
+            local url="${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=${mode}"
+            refresh_token
+            curl -fsS -X POST "$url" -H "Authorization: Bearer $token"
+          }
+          call_status() { call_fn "$1" "$2" "$3" "$4" status; }
+
+          run_to_50k() {
+            local slug="$1" gw="$2" benchmark="$3" run_id="$4" seed_base="$5" require_keeper="$6"
+            local status_json players current maximum expected chunk chunk_size seed raw code body after keeper_players keeper_min keeper_max
+            status_json="$(call_status "$slug" "$gw" "$benchmark" "$run_id")"
+            players="$(echo "$status_json" | jq -r '.players')"
+            current="$(echo "$status_json" | jq -r '.min_draws')"
+            maximum="$(echo "$status_json" | jq -r '.max_draws')"
+            keeper_players="$(echo "$status_json" | jq -r '.keeper_players // 0')"
+            keeper_min="$(echo "$status_json" | jq -r '.keeper_min_draws // 0')"
+            keeper_max="$(echo "$status_json" | jq -r '.keeper_max_draws // 0')"
+            if [ "$players" -eq 0 ] && [ "$current" -eq 0 ] && [ "$maximum" -eq 0 ]; then
+              current=0
+            elif [ "$players" -ne 456 ] || [ "$current" -ne "$maximum" ] || [ "$current" -gt 50000 ]; then
+              echo "Invalid accumulator state for $benchmark: $status_json"
+              return 1
+            fi
+            if [ "$require_keeper" = "1" ] && [ "$players" -gt 0 ] && \
+               { [ "$keeper_players" -ne 50 ] || [ "$keeper_min" -ne "$current" ] || [ "$keeper_max" -ne "$current" ]; }; then
+              echo "Keeper-save accumulator mismatch for $benchmark: $status_json"
+              return 1
+            fi
+
+            while [ "$current" -lt 50000 ]; do
+              if [ "$current" -lt 17500 ]; then chunk_size=500; else chunk_size=250; fi
+              chunk=$((current / chunk_size))
+              seed=$((seed_base + chunk * 1000))
+              expected=$((current + chunk_size))
+              refresh_token
+              raw="$(curl -sS -w '\n%{http_code}' -X POST \
+                "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=${chunk_size}&seed=${seed}" \
+                -H "Authorization: Bearer $token" || true)"
+              code="${raw##*$'\n'}"
+              body="${raw%$'\n'*}"
+              if [ "$code" = "200" ] && echo "$body" | jq -e '.ok == true' >/dev/null; then
+                current="$expected"
+              else
+                status_json="$(call_status "$slug" "$gw" "$benchmark" "$run_id")"
+                players="$(echo "$status_json" | jq -r '.players')"
+                after="$(echo "$status_json" | jq -r '.min_draws')"
+                maximum="$(echo "$status_json" | jq -r '.max_draws')"
+                keeper_players="$(echo "$status_json" | jq -r '.keeper_players // 0')"
+                keeper_min="$(echo "$status_json" | jq -r '.keeper_min_draws // 0')"
+                keeper_max="$(echo "$status_json" | jq -r '.keeper_max_draws // 0')"
+                if [ "$players" -eq 456 ] && [ "$after" -eq "$maximum" ] && [ "$after" -ge "$expected" ] && \
+                   { [ "$require_keeper" = "0" ] || { [ "$keeper_players" -eq 50 ] && [ "$keeper_min" -ge "$expected" ] && [ "$keeper_max" -ge "$expected" ]; }; }; then
+                  current="$after"
+                else
+                  refresh_token
+                  raw="$(curl -sS -w '\n%{http_code}' -X POST \
+                    "${SUPABASE_URL}/functions/v1/${slug}?gw=${gw}&benchmark=${benchmark}&run=${run_id}&mode=run&draws=${chunk_size}&seed=${seed}" \
+                    -H "Authorization: Bearer $token" || true)"
+                  code="${raw##*$'\n'}"
+                  body="${raw%$'\n'*}"
+                  status_json="$(call_status "$slug" "$gw" "$benchmark" "$run_id")"
+                  players="$(echo "$status_json" | jq -r '.players')"
+                  after="$(echo "$status_json" | jq -r '.min_draws')"
+                  maximum="$(echo "$status_json" | jq -r '.max_draws')"
+                  keeper_players="$(echo "$status_json" | jq -r '.keeper_players // 0')"
+                  keeper_min="$(echo "$status_json" | jq -r '.keeper_min_draws // 0')"
+                  keeper_max="$(echo "$status_json" | jq -r '.keeper_max_draws // 0')"
+                  if [ "$players" -ne 456 ] || [ "$after" -ne "$maximum" ] || [ "$after" -lt "$expected" ] || \
+                     { [ "$require_keeper" = "1" ] && { [ "$keeper_players" -ne 50 ] || [ "$keeper_min" -lt "$expected" ] || [ "$keeper_max" -lt "$expected" ]; }; }; then
+                    echo "Chunk failed for $benchmark at seed $seed; response=$body status=$code state=$status_json"
+                    return 1
+                  fi
+                  current="$after"
+                fi
+              fi
+              echo "$benchmark: $current / 50000 draws"
+            done
+
+            status_json="$(call_status "$slug" "$gw" "$benchmark" "$run_id")"
+            echo "$status_json" | jq -c .
+            echo "$status_json" | jq -e '.players == 456 and .min_draws == 50000 and .max_draws == 50000' >/dev/null
+            if [ "$require_keeper" = "1" ]; then
+              echo "$status_json" | jq -e '.keeper_players == 50 and .keeper_min_draws == 50000 and .keeper_max_draws == 50000' >/dev/null
+            fi
+          }
+
+          # GK SOT blend: v4 for MH12, v5 for MH14; only frozen SOT weight differs.
+          run_to_50k paired-gksot-sim-mh12 12 paired-gksot-mh12-candidate-20261212 \
+            8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000 1
+          run_to_50k paired-gksot-sim-mh12 12 paired-gksot-mh12-baseline-20261212 \
+            8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000 1
+          run_to_50k paired-gksot-sim-mh13-14 14 paired-gksot-mh14-candidate-20261212 \
+            caecf306-f389-404d-9d61-766037c1983d 2026014000 1
+          run_to_50k paired-gksot-sim-mh13-14 14 paired-gksot-mh14-baseline-20261212 \
+            caecf306-f389-404d-9d61-766037c1983d 2026014000 1
+
+          # Striker allocation: identical snapshots; FWD rates[15] selects legacy or candidate mix.
+          run_to_50k paired-striker-sim-mh12 12 paired-striker-mh12-candidate-20261212 \
+            8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000 0
+          run_to_50k paired-striker-sim-mh12 12 paired-striker-mh12-baseline-20261212 \
+            8cf7a178-22a3-4b04-9a1f-edcd8dc698af 2026012000 0
+          run_to_50k paired-striker-sim-mh13-14 14 paired-striker-mh14-candidate-20261212 \
+            caecf306-f389-404d-9d61-766037c1983d 2026014000 0
+          run_to_50k paired-striker-sim-mh13-14 14 paired-striker-mh14-baseline-20261212 \
+            caecf306-f389-404d-9d61-766037c1983d 2026014000 0
+
+          echo "All paired striker and GK SOT shadow accumulators reached 50,000 draws. No live projection was finalized."
