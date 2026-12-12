@@ -73,19 +73,20 @@ export function evaluatePairedHoldouts({ weeks = [], baseline = [], candidate = 
       if (m.has(k)) dup.add(k); else m.set(k, row);
     }
     for (const k of dup) m.delete(k);
-    return { map: m, duplicates: [...dup] };
+    return { map: m, duplicates: dup };
   };
   const b = unique(baseline), c = unique(candidate), a = unique(actuals);
+  const duplicateKeys = new Set([...b.duplicates, ...c.duplicates, ...a.duplicates]);
   const byWeek = new Map(), byPosition = new Map();
-  let paired = 0, excludedUnverifiedZero = 0, excludedMissingOrDuplicate = 0;
-  const groups = new Map();
-  for (const [k, w] of eligibleWeeks) {
-    const group = empty(); groups.set(k, group);
-  }
-  for (const [id, f] of c.map) {
+  let paired = 0, excludedUnverifiedZero = 0, excludedMissingOrDuplicate = duplicateKeys.size;
+  const pairedWeeks = new Set();
+  for (const gw of eligibleWeeks.keys()) byWeek.set(gw, { baseline: empty(), candidate: empty() });
+  for (const [k, f] of c.map) {
     const gw = Number(f.gameweek), w = eligibleWeeks.get(gw);
     if (!w) continue;
-    const k = key(gw, f.player_id), bf = b.map.get(k), actual = a.map.get(k);
+    const rowKey = key(gw, f.player_id);
+    if (duplicateKeys.has(rowKey)) continue;
+    const bf = b.map.get(rowKey), actual = a.map.get(rowKey);
     if (!bf || !actual || !finite(f.predicted_minutes) || !finite(bf.predicted_minutes) ||
         !finite(actual.minutes) || !finite(actual.points) || actual.is_final !== true) {
       excludedMissingOrDuplicate++; continue;
@@ -98,20 +99,19 @@ export function evaluatePairedHoldouts({ weeks = [], baseline = [], candidate = 
       excludedMissingOrDuplicate++; continue;
     }
     paired++;
+    pairedWeeks.add(gw);
     const pos = String(actual.position || f.position || "UNKNOWN");
     for (const [name, forecast] of [["baseline", bf], ["candidate", f]]) {
-      const bucketKey = `${name}|${gw}`;
-      if (!byWeek.has(bucketKey)) byWeek.set(bucketKey, empty());
+      add(byWeek.get(gw)[name], forecast, actual);
       const posKey = `${name}|${pos}`;
       if (!byPosition.has(posKey)) byPosition.set(posKey, empty());
-      add(byWeek.get(bucketKey), forecast, actual);
       add(byPosition.get(posKey), forecast, actual);
     }
   }
   const weeksOut = [...eligibleWeeks.keys()].sort((x, y) => x - y);
   const weekResults = weeksOut.map(gameweek => {
-    const baselineMetrics = finish(byWeek.get(`baseline|${gameweek}`) || empty());
-    const candidateMetrics = finish(byWeek.get(`candidate|${gameweek}`) || empty());
+    const baselineMetrics = finish(byWeek.get(gameweek).baseline);
+    const candidateMetrics = finish(byWeek.get(gameweek).candidate);
     return { gameweek, baseline: baselineMetrics, candidate: candidateMetrics,
       delta: Object.fromEntries(["minute_mae","xfp_mae","six_plus_brier","saves_mae","saves_mse","interval_score_65"]
         .map(metric => [metric, baselineMetrics[metric] !== null && candidateMetrics[metric] !== null ?
@@ -124,16 +124,18 @@ export function evaluatePairedHoldouts({ weeks = [], baseline = [], candidate = 
     candidate: finish(byPosition.get(`candidate|${position}`) || empty())
   }));
   return {
-    eligible: weeksOut.length >= 2 && paired > 0,
-    eligible_weeks: weeksOut, excluded_weeks: excludedWeeks, paired_player_weeks: paired,
+    eligible: pairedWeeks.size >= 2 && paired > 0,
+    eligible_weeks: weeksOut, paired_weeks: [...pairedWeeks].sort((x, y) => x - y),
+    excluded_weeks: excludedWeeks, paired_player_weeks: paired,
     excluded_unverified_zero: excludedUnverifiedZero, excluded_missing_or_duplicate: excludedMissingOrDuplicate,
     per_week: weekResults, by_position: positionResults,
     write_mode: "read_only", auto_promote: false,
     guardrails: {
-      minimum_independent_closed_weeks: 2, pre_kickoff_snapshot_required: true,
-      exact_code_sha_required: true, final_actuals_required: true,
-      unverified_zero_zero_excluded: true, duplicate_rows_excluded: true,
-      saves_require_verified_source: true, no_automatic_weight_changes: true
+      minimum_independent_closed_weeks: 2, paired_rows_required_in_each_week: true,
+      pre_kickoff_snapshot_required: true, exact_code_sha_required: true,
+      final_actuals_required: true, unverified_zero_zero_excluded: true,
+      duplicate_rows_excluded: true, saves_require_verified_source: true,
+      no_automatic_weight_changes: true
     }
   };
 }
