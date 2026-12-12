@@ -67,7 +67,7 @@ jobs:
             while [ "$current" -lt 50000 ]; do
               # Preserve the first 17.5K common-random-number chunks at 500.
               # Use 250 after that to keep the DB merge payload below statement timeout.
-              if [ "$current" -lt 17500 ]; then chunk_size=500; else chunk_size=250; fi
+              if [ "$current" -lt 17500 ]; then chunk_size=500; else chunk_size=100; fi
               chunk=$((current / chunk_size))
               seed=$((seed_base + chunk * 1000))
               expected=$((current + chunk_size))
