@@ -13,7 +13,7 @@ test('GK shadow replay stores raw keeper saves before merging simulation accumul
     assert.match(source, /scout_replay_keeper_saves_chunks/);
     assert.match(source, /sum_saves:keeperSaveSums\[i\]/);
     assert.ok(
-      source.indexOf('scout_replay_keeper_saves_chunks') <
+      source.indexOf('.upsert(keeperRows') <
         source.indexOf('merge_replay_sim_chunk'),
       'keeper-save chunks must be persisted before the additive simulation merge'
     );
