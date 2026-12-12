@@ -1,6 +1,7 @@
 name: Paired GK saves and model ablation holdout
 
 on:
+  workflow_dispatch: {}
   push:
     branches: [main]
     paths:
