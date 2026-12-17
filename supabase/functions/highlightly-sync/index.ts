@@ -140,24 +140,66 @@ async function main(req) {
   try {
     await recordQuota();
     const history = await getData(sb,"scout_match_history",
-      "season,gameweek,match_id,kickoff_at,home_team_id,away_team_id,home_team_name,away_team_name,home_goals,away_goals,match_status");
+      "season,gameweek,match_id,kickoff_at,home_team_id,away_team_id,home_team_name,away_team_name,home_goals,away_goals,match_status,fantasy_closure");
+    // Pull the league scoreboard on every scheduled sync. This repairs the
+    // old deadlock where a fixture stayed "Başlamadı" forever and therefore
+    // never became eligible for the supplementary box-score collector.
+    const providerFixtures=[];
+    if(used+3<=budget && (remaining===null||remaining>13)) {
+      for(const offset of [0,100,200]){
+        const res=await provider("/matches?leagueId="+LEAGUE+"&season=2026&limit=100&offset="+offset);
+        if (!Array.isArray(res.data)) throw new Error("FIXTURE_SHAPE_ERROR");
+        providerFixtures.push(...res.data);
+      }
+    }
+    const finishedStates=new Set(["Finished","Finished after penalties","Finished after extra time"]);
+    let resultPairsMatched=0,resultRowsUpdated=0;
+    const resultCandidates=new Set();
+    for(const h of history.filter(x=>x.season===SEASON&&x.fantasy_closure!=="KAPANDI")) {
+      const candidates=providerFixtures.filter(f=>
+        Number((String(f.round||"").match(/(\d+)$/)||[])[1])===Number(h.gameweek) &&
+        teamId(f.homeTeam?.name)===Number(h.home_team_id) &&
+        teamId(f.awayTeam?.name)===Number(h.away_team_id) &&
+        Number.isFinite(millis(f.date)) &&
+        Number.isFinite(millis(h.kickoff_at)) &&
+        Math.abs(millis(f.date)-millis(h.kickoff_at))<=18*3600*1000);
+      if(candidates.length!==1 || resultCandidates.has(Number(candidates[0]?.id))) continue;
+      const f=candidates[0];
+      resultCandidates.add(Number(f.id));
+      const state=String(f.state?.description||"");
+      if(!finishedStates.has(state)) continue;
+      const score=String(f.state?.score?.current||"").match(/^\s*(\d+)\s*[-–:]\s*(\d+)\s*$/);
+      if(!score) continue;
+      const homeGoals=Number(score[1]),awayGoals=Number(score[2]);
+      resultPairsMatched++;
+      const changed=h.match_status!=="Bitti" ||
+        Number(h.home_goals)!==homeGoals || Number(h.away_goals)!==awayGoals;
+      if(changed) {
+        const {error}=await sb.from("scout_match_history").update({
+          home_goals:homeGoals,away_goals:awayGoals,match_status:"Bitti",
+          fantasy_closure:"PUAN KONTROLÜ BEKLENİYOR",source_updated_at:clock()
+        }).eq("season",SEASON).eq("match_id",h.match_id)
+          .neq("fantasy_closure","KAPANDI");
+        assert(error,"UPDATE_PROVIDER_SCORE");
+        h.home_goals=homeGoals;h.away_goals=awayGoals;h.match_status="Bitti";
+        h.fantasy_closure="PUAN KONTROLÜ BEKLENİYOR";resultRowsUpdated++;
+      }
+      const fixtureUpdate=await sb.from("fixtures").update({is_finished:true})
+        .eq("gameweek",h.gameweek).eq("home_team_id",h.home_team_id)
+        .eq("away_team_id",h.away_team_id);
+      assert(fixtureUpdate.error,"UPDATE_FINISHED_FIXTURE");
+    }
     const finished=history.filter(x=>x.season===SEASON&&x.match_status==="Bitti");
     const registered=await getData(sb,TABLE_MATCH);
     const exists = new Set(registered.map(x=>Number(x.match_id)));
     const missing=finished.filter(x=>!exists.has(Number(x.match_id)));
 
-    if(missing.length && used+3<=budget && (remaining===null||remaining>13)) {
-      const fixtures=[];
-      for(const offset of [0,100,200]){
-        const res=await provider("/matches?leagueId="+LEAGUE+"&season=2026&limit=100&offset="+offset);
-        if (!Array.isArray(res.data)) throw new Error("FIXTURE_SHAPE_ERROR");
-        fixtures.push(...res.data);
-      }
+    if(missing.length && providerFixtures.length) {
       const newRows=[];
       const externalRows=[];
       const encountered=new Set();
       for(const h of missing) {
-        const candidates=fixtures.filter(f=>
+        const candidates=providerFixtures.filter(f=>
           Number((String(f.round||"").match(/(\d+)$/)||[])[1])===Number(h.gameweek) &&
           teamId(f.homeTeam?.name)===Number(h.home_team_id) &&
           teamId(f.awayTeam?.name)===Number(h.away_team_id) &&
@@ -170,7 +212,7 @@ async function main(req) {
           continue;
         }
         const f=candidates[0];encountered.add(f.id);
-        if(f.state?.description!=="Finished") {
+        if(!finishedStates.has(String(f.state?.description||""))) {
           mappedUnknown.push({matchId:h.match_id,week:h.gameweek,reason:"PROVIDER_NOT_FINAL"});
           continue;
         }
@@ -178,7 +220,7 @@ async function main(req) {
           season:SEASON,gameweek:h.gameweek,match_id:h.match_id,provider_match_id:f.id,
           home_team_id:h.home_team_id,away_team_id:h.away_team_id,
           provider_home_name:f.homeTeam.name,provider_away_name:f.awayTeam.name,
-          kickoff_at:f.date,provider_status:"Finished"
+          kickoff_at:f.date,provider_status:String(f.state.description)
         });
         externalRows.push({
           season:SEASON,gameweek:h.gameweek,internal_match_id:h.match_id,
@@ -186,7 +228,7 @@ async function main(req) {
         });
       }
       await upsert(TABLE_MATCH,newRows,"season,match_id");
-      // The existing identity map has unique (season, internal_match_id, source).
+      // Provider identities and results remain labelled as Highlightly, not TFF.
       await upsert("scout_match_external_ids",externalRows,"season,internal_match_id,source");
       registered.push(...newRows.map(r=>({
         ...r,box_done:false,stats_done:false,lineups_done:false
@@ -375,7 +417,7 @@ async function main(req) {
     }).eq("id",1).eq("lease_owner",leaseId);
     assert(finishErr,"FINISH");
     return json({
-      status:"ok",mapped,unmapped_count:mappedUnknown.length,
+      status:"ok",mapped,result_pairs_matched:resultPairsMatched,result_rows_updated:resultRowsUpdated,unmapped_count:mappedUnknown.length,
       mappedUnknown:mappedUnknown.slice(0,12),processed,providerRequests,
       provider_remaining:remaining,requests_integration_today:used,budget,
       eligible_target_matches:toProcess.length,
