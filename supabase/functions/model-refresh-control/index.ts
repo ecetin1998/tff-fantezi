@@ -248,7 +248,13 @@ Deno.serve(async(req:Request)=>{
         stale_played_players:remaining.length,stale_player_ids:remaining.slice(0,30),
         approved_independent_advanced_lag:acceptedLag,
         advanced_data_through_gameweek:acceptedLag?Math.min(...(statsQ.data||[]).map((s:any)=>Number(s.advanced_through_gameweek||0))):observedGw,
-        note:acceptedLag? (observedGw===15 ? "Owner-approved MH15→MH16 exception: 272 played players use MH15 weekly advanced rows; season advanced markers preserved" : `MH${observedGw} owner-approved independent actuals; xG/xA stale for some players (markers preserved)` : remaining.length>0&&pass?`Owner-approved bounded exception: ${remaining.length} played players have stale advanced data; markers preserved, excluded from fresh advanced inputs` : pass?`advanced data covers all MH${observedGw} participants`:`played-player advanced data must be ingested through MH${observedGw}`
+        note:acceptedLag && observedGw===15
+          ? "Owner-approved MH15→MH16 exception: 272 played players use MH15 weekly advanced rows; season advanced markers preserved"
+          : acceptedLag
+            ? `MH${observedGw} owner-approved independent actuals; xG/xA stale for some players (markers preserved)`
+            : pass
+              ? `advanced data covers all MH${observedGw} participants`
+              : `played-player advanced data must be ingested through MH${observedGw}`
       },{status:pass?200:409})
     }
 
