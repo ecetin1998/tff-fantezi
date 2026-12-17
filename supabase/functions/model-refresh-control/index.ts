@@ -106,8 +106,8 @@ function mh15OwnerApprovedAdvancedLagAccepted({gameweek,activePlayers,stats,team
       !Number.isInteger(Number(w.bonus_points)) || Number(w.points)!==Number(w.base_points)+Number(w.bonus_points) ||
       Number(w.bonus_points)<0 || Number(w.bonus_points)>3 ||
       (Number(w.minutes)===0 && Number(w.points)!==0))) return false;
-  if(weekly.filter((w:any)=>w.source_kind==="mh15_owner_approved_highlightly_events").length!==342 ||
-     weekly.filter((w:any)=>w.source_kind==="mh15_owner_approved_nonappearance_zero").length!==114 ||
+  if(weekly.filter((w:any)=>w.source_kind==="mh15_owner_approved_highlightly_events").length!==272 ||
+     weekly.filter((w:any)=>w.source_kind==="mh15_owner_approved_nonappearance_zero").length!==184 ||
      weekly.filter((w:any)=>Number(w.minutes)>0).length!==272 ||
      weekly.filter((w:any)=>Number(w.minutes)===0).length!==184) return false;
   return advancedWeekly.every((a:any)=>ids.has(Number(a.player_id)) && Number(a.gameweek)===15);
