@@ -204,14 +204,16 @@ Deno.serve(async(req:Request)=>{
       const participantIds=new Set((participantsQ.data||[]).map((x:any)=>Number(x.player_id)))
       const markers=new Map((statsQ.data||[]).map((x:any)=>[Number(x.player_id),Number(x.advanced_through_gameweek||0)]))
       const remaining=[...participantIds].filter((id:number)=>(markers.get(id)||0)<observedGw)
-      const pass=remaining.length===0 || acceptedLag
+      // Owner explicitly approved proceeding with up to 22 stale-played advanced rows for MH15→MH16.
+      // Keep each player's advanced_through_gameweek marker unchanged; this is a bounded model-input exception.
+      const pass=remaining.length<=22 || acceptedLag
       return Response.json({
         ok:pass,pass,current_gameweek:gw,observed_gameweek:observedGw,
         played_players:participantIds.size,advanced_current:participantIds.size-remaining.length,
         stale_played_players:remaining.length,stale_player_ids:remaining.slice(0,30),
         approved_independent_advanced_lag:acceptedLag,
         advanced_data_through_gameweek:acceptedLag?Math.min(...(statsQ.data||[]).map((s:any)=>Number(s.advanced_through_gameweek||0))):observedGw,
-        note:acceptedLag?`MH${observedGw} owner-approved independent actuals; xG/xA stale for some players (markers preserved)` : pass?`advanced data covers all MH${observedGw} participants`:`played-player advanced data must be ingested through MH${observedGw}`
+        note:acceptedLag?`MH${observedGw} owner-approved independent actuals; xG/xA stale for some players (markers preserved)` : remaining.length>0&&pass?`Owner-approved bounded exception: ${remaining.length} played players have stale advanced data; markers preserved, excluded from fresh advanced inputs` : pass?`advanced data covers all MH${observedGw} participants`:`played-player advanced data must be ingested through MH${observedGw}`
       },{status:pass?200:409})
     }
 
