@@ -14,7 +14,13 @@ test("Highlightly sync is a private, bounded, source-separated collector",()=>{
   assert.match(src,/DAILY_QUOTA_GUARD/);
   assert.match(src,/source = "highlightly"/);
   assert.match(src,/const LEAGUE = 173537/);
-  assert.match(src,/.match_status==="Bitti"/);
+  assert.match(src,/const finishedStates=new Set\(\["Finished","Finished after penalties","Finished after extra time"\]\)/);
+  assert.match(src,/f\.state\?\.score\?\.current/);
+  assert.match(src,/fantasy_closure:"PUAN KONTROLÜ BEKLENİYOR"/);
+  assert.match(src,/is_finished:true/);
+  assert.match(src,/result_pairs_matched/);
+  assert.doesNotMatch(src,/fantasy_closure:\s*"KAPANDI"/,
+    "provider result sync must never close Fantasy points");
   assert.match(src,/provider_status:"Finished"/);
   assert.match(src,/Math\.abs\(millis\(f.date\)-millis\(h.kickoff_at\)\)<=18/);
   assert.doesNotMatch(src,/sb\.from\("(scout_player_weekly_points|scout_player_season_stats|scout_team_tactical_profiles|scout_model_runs)"\)/);
