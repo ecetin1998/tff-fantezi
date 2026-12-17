@@ -32,6 +32,7 @@ import {minuteStateAudit} from "./minuteStateAudit.mjs"
 import {sourceCoverageReport} from "./sourceCoverage.mjs"
 import {FORWARD_LEARNING_V1,verifyForwardHistory,parseForwardExperiment,forwardFeedbackRate} from "./activeForwardFeedback.mjs"
 
+// GitHub Actions OIDC is verified inside this function; the Supabase gateway must not require a Supabase JWT.
 const AUDIENCE="tff-fantezi-scout"
 const ISSUER="https://token.actions.githubusercontent.com"
 const REPOSITORY="ecetin1998/tff-fantezi"
