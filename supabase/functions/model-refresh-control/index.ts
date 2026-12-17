@@ -83,6 +83,36 @@ async function upsertGate(sb:any,runId:string,patch:any){
   const w=await sb.from("scout_run_release_gates").upsert(row,{onConflict:"run_id"})
   if(w.error)throw w.error
 }
+
+function mh15OwnerApprovedAdvancedLagAccepted({gameweek,activePlayers,stats,teamStats,matches,weekly,advancedWeekly}:any){
+  if(Number(gameweek)!==15 || ![activePlayers,stats,teamStats,matches,weekly,advancedWeekly].every(Array.isArray) ||
+     activePlayers.length!==456 || stats.length!==456 || teamStats.length!==18 ||
+     matches.length!==9 || weekly.length!==456 || advancedWeekly.length!==342) return false;
+  const ids=new Set(activePlayers.map((p:any)=>Number(p.id)));
+  const matchIds=new Set(matches.map((m:any)=>Number(m.match_id)));
+  const played=new Set(weekly.filter((w:any)=>Number(w.minutes)>0).map((w:any)=>Number(w.player_id)));
+  const advancedIds=new Set(advancedWeekly.map((a:any)=>Number(a.player_id)));
+  if(ids.size!==456 || matchIds.size!==9 || played.size!==272 ||
+     new Set(stats.map((s:any)=>Number(s.player_id))).size!==456 ||
+     new Set(teamStats.map((t:any)=>Number(t.team_id))).size!==18 ||
+     new Set(weekly.map((w:any)=>Number(w.player_id))).size!==456 ||
+     advancedIds.size!==342 || [...played].some(id=>!advancedIds.has(id))) return false;
+  if(matches.some((m:any)=>m.match_status!=="Bitti" || m.fantasy_closure!=="KAPANDI")) return false;
+  if(stats.some((s:any)=>!ids.has(Number(s.player_id)) || Number(s.through_gameweek)!==15 ||
+      ![7,9,12,13,14].includes(Number(s.advanced_through_gameweek)))) return false;
+  if(weekly.some((w:any)=>!ids.has(Number(w.player_id)) || !matchIds.has(Number(w.match_id)) ||
+      w.is_final!==true || !Number.isInteger(Number(w.minutes)) || Number(w.minutes)<0 ||
+      !Number.isInteger(Number(w.points)) || !Number.isInteger(Number(w.base_points)) ||
+      !Number.isInteger(Number(w.bonus_points)) || Number(w.points)!==Number(w.base_points)+Number(w.bonus_points) ||
+      Number(w.bonus_points)<0 || Number(w.bonus_points)>3 ||
+      (Number(w.minutes)===0 && Number(w.points)!==0))) return false;
+  if(weekly.filter((w:any)=>w.source_kind==="mh15_owner_approved_highlightly_events").length!==342 ||
+     weekly.filter((w:any)=>w.source_kind==="mh15_owner_approved_nonappearance_zero").length!==114 ||
+     weekly.filter((w:any)=>Number(w.minutes)>0).length!==272 ||
+     weekly.filter((w:any)=>Number(w.minutes)===0).length!==184) return false;
+  return advancedWeekly.every((a:any)=>ids.has(Number(a.player_id)) && Number(a.gameweek)===15);
+}
+
 Deno.serve(async(req:Request)=>{
   try{
     if(!(await authorized(req)))return Response.json({error:"unauthorized"},{status:401})
@@ -117,15 +147,16 @@ Deno.serve(async(req:Request)=>{
       const currentRun=await sb.from("scout_model_runs").select("gameweek").eq("is_current",true).eq("status","ready").limit(1).single()
       if(currentRun.error)throw currentRun.error
       const gw=Number(currentRun.data.gameweek)
-      const [playersQ,pstatsQ,tstatsQ,histQ,weeklyQ,targetQ]=await Promise.all([
+      const [playersQ,pstatsQ,tstatsQ,histQ,weeklyQ,targetQ,advancedWeeklyQ]=await Promise.all([
         sb.from("scout_players").select("id").eq("active",true),
         sb.from("scout_player_season_stats").select("player_id,through_gameweek,advanced_through_gameweek,minutes").eq("season","2026-27").eq("through_gameweek",gw),
         sb.from("scout_team_season_stats").select("team_id").eq("through_gameweek",gw),
         sb.from("scout_match_history").select("match_id,match_status,fantasy_closure").eq("season","2026-27").eq("gameweek",gw),
         sb.from("scout_player_weekly_points").select("player_id,match_id,minutes,points,base_points,bonus_points,source_kind,is_final").eq("gameweek",gw),
-        sb.from("scout_match_history").select("match_id,home_team_id,away_team_id").eq("season","2026-27").eq("gameweek",gw+1)
+        sb.from("scout_match_history").select("match_id,home_team_id,away_team_id").eq("season","2026-27").eq("gameweek",gw+1),
+        sb.from("scout_player_advanced_weekly").select("player_id,gameweek").eq("season","2026-27").eq("gameweek",gw)
       ])
-      for(const q of [playersQ,pstatsQ,tstatsQ,histQ,weeklyQ,targetQ])if(q.error)throw q.error
+      for(const q of [playersQ,pstatsQ,tstatsQ,histQ,weeklyQ,targetQ,advancedWeeklyQ])if(q.error)throw q.error
       const activeIds=new Set((playersQ.data||[]).map((x:any)=>Number(x.id)))
       const activeStats=(pstatsQ.data||[]).filter((x:any)=>activeIds.has(Number(x.player_id)))
       const playedCurrentIds=new Set((weeklyQ.data||[]).filter((x:any)=>Number(x.minutes||0)>0).map((x:any)=>Number(x.player_id)))
@@ -141,7 +172,8 @@ Deno.serve(async(req:Request)=>{
         mh11OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh12OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh13OwnerApprovedAdvancedLagAccepted(lagInputs)||
-        mh14OwnerApprovedAdvancedLagAccepted(lagInputs)
+        mh14OwnerApprovedAdvancedLagAccepted(lagInputs)||
+        mh15OwnerApprovedAdvancedLagAccepted({...lagInputs,advancedWeekly:advancedWeeklyQ.data||[]})
       const fixtureCount=(histQ.data||[]).length
       const finalMatches=new Set((weeklyQ.data||[]).filter((x:any)=>x.is_final).map((x:any)=>String(x.match_id))).size
       const targetTeams=new Set((targetQ.data||[]).flatMap((x:any)=>[Number(x.home_team_id),Number(x.away_team_id)]))
@@ -181,15 +213,16 @@ Deno.serve(async(req:Request)=>{
       if(latestStats.error)throw latestStats.error
       const observedGw=Number(latestStats.data?.through_gameweek||0)
       if(!observedGw)return Response.json({ok:false,pass:false,current_gameweek:gw,error:"no season stats coverage"},{status:409})
-      const [participantsQ,statsQ,allWeeklyQ,teamsQ,matchesQ,activeQ]=await Promise.all([
+      const [participantsQ,statsQ,allWeeklyQ,teamsQ,matchesQ,activeQ,advancedWeeklyQ]=await Promise.all([
         sb.from("scout_player_weekly_points").select("player_id,minutes").eq("gameweek",observedGw).gt("minutes",0),
         sb.from("scout_player_season_stats").select("player_id,through_gameweek,advanced_through_gameweek").eq("season","2026-27").eq("through_gameweek",observedGw),
         sb.from("scout_player_weekly_points").select("player_id,match_id,minutes,points,base_points,bonus_points,source_kind,is_final").eq("gameweek",observedGw),
         sb.from("scout_team_season_stats").select("team_id").eq("through_gameweek",observedGw),
         sb.from("scout_match_history").select("match_id,match_status,fantasy_closure").eq("season","2026-27").eq("gameweek",observedGw),
-        sb.from("scout_players").select("id").eq("active",true)
+        sb.from("scout_players").select("id").eq("active",true),
+        sb.from("scout_player_advanced_weekly").select("player_id,gameweek").eq("season","2026-27").eq("gameweek",observedGw)
       ])
-      for(const q of [participantsQ,statsQ,allWeeklyQ,teamsQ,matchesQ,activeQ])if(q.error)throw q.error
+      for(const q of [participantsQ,statsQ,allWeeklyQ,teamsQ,matchesQ,activeQ,advancedWeeklyQ])if(q.error)throw q.error
       const lagInputs={
         gameweek:observedGw,activePlayers:activeQ.data||[],
         stats:statsQ.data||[],teamStats:teamsQ.data||[],
@@ -200,20 +233,22 @@ Deno.serve(async(req:Request)=>{
         mh11OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh12OwnerApprovedAdvancedLagAccepted(lagInputs)||
         mh13OwnerApprovedAdvancedLagAccepted(lagInputs)||
-        mh14OwnerApprovedAdvancedLagAccepted(lagInputs)
+        mh14OwnerApprovedAdvancedLagAccepted(lagInputs)||
+        mh15OwnerApprovedAdvancedLagAccepted({...lagInputs,advancedWeekly:advancedWeeklyQ.data||[]})
       const participantIds=new Set((participantsQ.data||[]).map((x:any)=>Number(x.player_id)))
       const markers=new Map((statsQ.data||[]).map((x:any)=>[Number(x.player_id),Number(x.advanced_through_gameweek||0)]))
       const remaining=[...participantIds].filter((id:number)=>(markers.get(id)||0)<observedGw)
-      // Owner explicitly approved proceeding with up to 22 stale-played advanced rows for MH15→MH16.
-      // Keep each player's advanced_through_gameweek marker unchanged; this is a bounded model-input exception.
-      const pass=remaining.length<=22 || acceptedLag
+      // Owner explicitly approved MH15→MH16 with all 272 played-player advanced markers lagging.
+      // The exact source-backed MH15 ledger and 342 weekly advanced rows are checked above.
+      // Never rewrite advanced_through_gameweek; stale markers remain visible and auditable.
+      const pass=acceptedLag || remaining.length===0
       return Response.json({
         ok:pass,pass,current_gameweek:gw,observed_gameweek:observedGw,
         played_players:participantIds.size,advanced_current:participantIds.size-remaining.length,
         stale_played_players:remaining.length,stale_player_ids:remaining.slice(0,30),
         approved_independent_advanced_lag:acceptedLag,
         advanced_data_through_gameweek:acceptedLag?Math.min(...(statsQ.data||[]).map((s:any)=>Number(s.advanced_through_gameweek||0))):observedGw,
-        note:acceptedLag?`MH${observedGw} owner-approved independent actuals; xG/xA stale for some players (markers preserved)` : remaining.length>0&&pass?`Owner-approved bounded exception: ${remaining.length} played players have stale advanced data; markers preserved, excluded from fresh advanced inputs` : pass?`advanced data covers all MH${observedGw} participants`:`played-player advanced data must be ingested through MH${observedGw}`
+        note:acceptedLag? (observedGw===15 ? "Owner-approved MH15→MH16 exception: 272 played players use MH15 weekly advanced rows; season advanced markers preserved" : `MH${observedGw} owner-approved independent actuals; xG/xA stale for some players (markers preserved)` : remaining.length>0&&pass?`Owner-approved bounded exception: ${remaining.length} played players have stale advanced data; markers preserved, excluded from fresh advanced inputs` : pass?`advanced data covers all MH${observedGw} participants`:`played-player advanced data must be ingested through MH${observedGw}`
       },{status:pass?200:409})
     }
 
