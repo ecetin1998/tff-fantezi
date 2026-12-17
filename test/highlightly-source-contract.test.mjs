@@ -21,7 +21,7 @@ test("Highlightly sync is a private, bounded, source-separated collector",()=>{
   assert.match(src,/result_pairs_matched/);
   assert.doesNotMatch(src,/fantasy_closure:\s*"KAPANDI"/,
     "provider result sync must never close Fantasy points");
-  assert.match(src,/provider_status:"Finished"/);
+  assert.match(src,/provider_status:String\(f\.state\.description\)/);
   assert.match(src,/Math\.abs\(millis\(f.date\)-millis\(h.kickoff_at\)\)<=18/);
   assert.doesNotMatch(src,/sb\.from\("(scout_player_weekly_points|scout_player_season_stats|scout_team_tactical_profiles|scout_model_runs)"\)/);
 });
