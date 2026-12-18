@@ -106,7 +106,7 @@ async function main(req) {
   if (!lock.data) return json({status:"already_running"});
   let used = lock.data.quota_day===today ? lock.data.requests_used : 0;
   let remaining = lock.data.quota_day===today ? lock.data.provider_remaining : null;
-  let processed=0,mapped=0,failures=[],sourceGaps=[],mappedUnknown=[],providerRequests=0;
+  let processed=0,mapped=0,failures=[],sourceGaps=[],mappedUnknown=[],zeroAliasSkips=[],providerRequests=0;
   const budget = lock.data.daily_budget;
   async function recordQuota() {
     const {error}=await sb.from("scout_highlightly_sync_control")
@@ -312,14 +312,27 @@ async function main(req) {
               const v=p.statistics??{};
               const known=legacyMap.get(Number(p.id));
               const alias=verifiedAliases.get(Number(p.id)+":"+club);
-              if(alias && alias.sourceName!==normalized(p.fullName||p.name))
-                throw new Error("VERIFIED_ALIAS_PROVIDER_NAME_DRIFT");
-              if(alias && known?.club===club && known.value!=null &&
-                 known.value!==alias.playerId)
-                throw new Error("VERIFIED_ALIAS_HISTORICAL_CONFLICT");
-              const resolved=alias?.playerId ??
-                (known?.club===club && known?.value!=null
-                  ?known.value:uniqueMatch(p,activeByTeam.get(club)||[]));
+              // Providers may alternate between short and full names for the same ID.
+              const candidates=activeByTeam.get(club)||[];
+              const direct=uniqueMatch(p,candidates);
+              const aliasNameOk=!alias || [p.name,p.fullName].map(normalized)
+                .filter(Boolean).includes(alias.sourceName) || direct===alias.playerId;
+              const historicalConflict=alias && known?.club===club && known.value!=null &&
+                known.value!==alias.playerId;
+              const conflict=!aliasNameOk || historicalConflict;
+              // An unused bench player with no scoring events cannot block the match.
+              // Keep the raw record, but do not attach an unverified identity.
+              const unused=p.isSubstitute===true && optionalInt(p.minutesPlayed)===0 &&
+                ![v.goalsScored,v.assists,v.goalsSaved,v.cardsYellow,v.cardsRed,v.ownGoals,
+                  v.penaltiesMissed,v.penaltiesSaved,v.shotsTotal,v.passesKey]
+                  .some(value=>optionalNumber(value)>0);
+              if(conflict && !unused)
+                throw new Error((historicalConflict?"VERIFIED_ALIAS_HISTORICAL_CONFLICT":
+                  "VERIFIED_ALIAS_PROVIDER_NAME_DRIFT")+":"+p.id+":"+String(p.fullName||p.name).slice(0,100));
+              if(conflict) zeroAliasSkips.push({match_id:matchId,provider_player_id:Number(p.id),
+                name:p.fullName||p.name,team_id:club});
+              const resolved=conflict?null:(alias?.playerId ??
+                (known?.club===club && known?.value!=null?known.value:direct));
               rows.push({
                 season:SEASON,gameweek:week,match_id:matchId,
                 provider_player_id:Number(p.id),provider_team_id:side.team?.id??null,
@@ -435,7 +448,7 @@ async function main(req) {
       provider_remaining:remaining,requests_integration_today:used,budget,
       eligible_target_matches:toProcess.length,
       strategy:"only-verified-evidence-gaps",
-      failures:failures.slice(0,8),sourceGaps:sourceGaps.slice(0,8),
+      zero_minute_alias_skips:zeroAliasSkips.slice(0,20),failures:failures.slice(0,8),sourceGaps:sourceGaps.slice(0,8),
       published_model_unchanged:true
     });
   }catch(e){
