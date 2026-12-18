@@ -157,6 +157,13 @@ function credibleAttackWeights(position,role,rates=[],forecastXg=null){
     adjustedXg,adjustedXa,validShots,validKeys}
 }
 
+
+// Frozen with the run, never re-estimated inside a Monte Carlo chunk.
+function calibratedShares(weights,rates){
+  const g=Number(rates[15]),a=Number(rates[16])
+  if(!Number.isFinite(g)||!Number.isFinite(a)||g<.58||g>1.09||a<1||a>1.09)return weights
+  return {...weights,goal:weights.goal*g,assist:weights.assist*a}
+}
 function allocationFor(p,a,gameweek){
   const role=normalizedRole(p);
   const key=role==="CB"?"excess_cb":role==="FB"?"excess_fb":role==="WB"?"excess_wb":
@@ -175,7 +182,7 @@ function allocationFor(p,a,gameweek){
   const rates=p.rates||[];
   const xgRate=num(rates[0]);
   const adjustedXg=Math.max(xgRate*.45,xgRate-attenuation*excess/(2+exposure));
-  return credibleAttackWeights(p.pos,role,rates,adjustedXg);
+  return calibratedShares(credibleAttackWeights(p.pos,role,rates,adjustedXg),rates);
 }
 function makeHist(){return Array(256).fill(0)}
 function addHist(hist,score){

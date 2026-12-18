@@ -1,3 +1,4 @@
+import {freezeAttack} from "./attackCalibration.mjs"
 import {verifiedHealthForecastChanges} from "./verifiedHealthRefresh.mjs"
 import {checkedJointConfig,isJointModel,jointAnchorBenchmark,jointAnchorId,jointMetaKey,jointWeek,nextWeeklyModel,rebindJointPlan,releaseFactors} from "./jointReleasePolicy.mjs"
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2"
@@ -25,7 +26,7 @@ import {laggedVerifiedAttackForm} from "./laggedVerifiedAttackForm.mjs"
 import {currentTacticalRole} from "./recentTacticalRole.mjs"
 import {applyTeamMatchForm,recalibrateAnchoredMatchForm,auditMatchAllocation,auditRealizedModel} from "./teamRecentForm.mjs"
 import {teamEloMatchFactor,TEAM_ELO_POLICY} from "./teamElo.mjs"
-import {credibleAttackWeights} from "./defenderOpportunity.mjs"
+import {calibratedAttackWeights as credibleAttackWeights} from "./defenderOpportunity.mjs"
 import {frozenAccuracyReport} from "./frozenAccuracy.mjs"
 import {evaluateModelActionCandidates} from "./modelActionCandidates.mjs"
 import {minuteStateAudit} from "./minuteStateAudit.mjs"
@@ -640,6 +641,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
     const rates=[recentSourceRates.xgPer90,calibrated.goalsPer90,a90,recentSourceRates.xaPer90,
       yc90,rc90,saves90,n(priorRates[7]),n(priorRates[8]),n(priorRates[9]),shots90,sot90,
       keyPass90,trustedShots90]
+    const attackNote=freezeAttack(rates,p.position,target,targetKickoff,minuteHistory,recentAdvanced.get(id),recentVerified.get(id))
     const availability=clamp(0,1,n(av.availability_probability,1))
     inputRows.push({
       gameweek:target,benchmark_version:benchmark,player_id:id,player_name:p.full_name,club_id:Number(p.team_id),
@@ -647,7 +649,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
       bench_weight:minuteBalance.bench,durations,duration_weights:durationWeights,rates,
       data_confidence:prior.data_confidence||projMap.get(id)?.confidence||"medium",
       has_individual_prior:Boolean(prior.has_individual_prior),
-      source_note:key+" • "+MINUTE_BALANCE_POLICY+" "+minuteBalance.reason+" • starter-duration-source-gated-v2 "+durationProfile.reason+" • starter-duration-long-window-v3 • starter-duration-single-short-shrink-v4 • sustained-starter-policy-v1"+(regularStarter.applied?" • season-starter-reliability-v1 +"+regularStarter.delta.toFixed(4):"")+(sustainedStarter.applied?" • sustained-starter-continuity-v1 +"+sustainedStarter.delta.toFixed(4):"")+(banReturn.applied?" • verified-suspension-return-v1 +"+banReturn.delta.toFixed(4):"")+(calibrated.applied?" • role-aware-attack-v1":"")+(form.applied?" • recent-attack-form-v2":"")+(attackForm.applied&&!form.applied?" • lagged-verified-form-v1":"")+(covered.aligned&&covered.advancedWeek<target-1?" • source-window-attack-v1":"")+(recentSourceRates.usedXg||recentSourceRates.usedXa?(target===12?" • recent-mh8-11-fotmob-window-v1":` • recent-mh${target-4}-${target-1}-fotmob-window-v1`):"")+(tactical.reason==="multi_match_verified_lineup"?" • tactical-role-evidence-v1 "+tactical.role+":"+String(tactical.side||"unknown"):"")+(momentum.rising?" • momentum-v1 +"+momentum.role_uplift:"")+(recentStarter.applied?" • verified-recent-starter-v1 +"+recentStarter.delta.toFixed(4):"")+(xaReconcile.adjusted?" • defender-xa-source-window-v1 "+xaReconcile.source_minutes+"dk":"")+(officialShift.applied?" • resmî maç: "+event.match_ref:""),
+      source_note:key+attackNote+" • "+MINUTE_BALANCE_POLICY+" "+minuteBalance.reason+" • starter-duration-source-gated-v2 "+durationProfile.reason+" • starter-duration-long-window-v3 • starter-duration-single-short-shrink-v4 • sustained-starter-policy-v1"+(regularStarter.applied?" • season-starter-reliability-v1 +"+regularStarter.delta.toFixed(4):"")+(sustainedStarter.applied?" • sustained-starter-continuity-v1 +"+sustainedStarter.delta.toFixed(4):"")+(banReturn.applied?" • verified-suspension-return-v1 +"+banReturn.delta.toFixed(4):"")+(calibrated.applied?" • role-aware-attack-v1":"")+(form.applied?" • recent-attack-form-v2":"")+(attackForm.applied&&!form.applied?" • lagged-verified-form-v1":"")+(covered.aligned&&covered.advancedWeek<target-1?" • source-window-attack-v1":"")+(recentSourceRates.usedXg||recentSourceRates.usedXa?(target===12?" • recent-mh8-11-fotmob-window-v1":` • recent-mh${target-4}-${target-1}-fotmob-window-v1`):"")+(tactical.reason==="multi_match_verified_lineup"?" • tactical-role-evidence-v1 "+tactical.role+":"+String(tactical.side||"unknown"):"")+(momentum.rising?" • momentum-v1 +"+momentum.role_uplift:"")+(recentStarter.applied?" • verified-recent-starter-v1 +"+recentStarter.delta.toFixed(4):"")+(xaReconcile.adjusted?" • defender-xa-source-window-v1 "+xaReconcile.source_minutes+"dk":"")+(officialShift.applied?" • resmî maç: "+event.match_ref:""),
       sub_role:tactical.role||prior.sub_role||null,role_side:tactical.side||prior.role_side||null,
       effective_xa_per90:attackForm.xaPer90
     })
@@ -1255,6 +1257,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     const reference=feedback?.reference.get(Number(x.player_id)) as any
     rates[14]=forwardFeedbackRate(x.position,reference?.xfp,reference?.x_minutes,
       Boolean(feedback))
+    const attackNote=freezeAttack(rates,x.position,gw,kickoff,longerMinuteHistory.get(Number(x.player_id)),recentAdvanced.get(Number(x.player_id)),recentVerified.get(Number(x.player_id)))
     return {
       ...x,benchmark_version:benchmark,availability,rates,
       sub_role:tactical.role||x.sub_role,role_side:tactical.side||x.role_side,
@@ -1262,7 +1265,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
       effective_xa_per90:rates[3],
       durations:adjusted.applied?adjusted.durations:durationProfile.durations,
       duration_weights:adjusted.applied?adjusted.duration_weights:durationProfile.duration_weights,
-      source_note:`intraday refresh from ${sourceBenchmark}; role baseline ${stableRoleBenchmark}; source ${latestSourceAt}`
+      source_note:`intraday refresh from ${sourceBenchmark}; role baseline ${stableRoleBenchmark}; source ${latestSourceAt}`+attackNote
         +` • ${MINUTE_BALANCE_POLICY} ${minuteBalance.reason} • starter-duration-source-gated-v2 ${durationProfile.reason} • starter-duration-long-window-v3 • starter-duration-single-short-shrink-v4 • sustained-starter-policy-v1 • verified-xi-ban-return-v2`
         +(regularStarter.applied||String(stableInput.source_note||"").includes("season-starter-reliability-v1")?` • season-starter-reliability-v1 +${regularStarter.delta.toFixed(4)}`:"")
         +(sustainedStarter.applied||sustainedPreviouslyApplied?` • sustained-starter-continuity-v1 +${sustainedStarter.delta.toFixed(4)}`:"")

@@ -93,7 +93,7 @@ export function recentAttackForm({
  * Any upstream failure fails closed; never silently truncate the signal pool.
  */
 export async function fetchRecentAttackEvidence(sb,targetWeek){
-  const fromWeek=Math.max(1,Number(targetWeek)-3)
+  const fromWeek=Math.max(1,Number(targetWeek)-(Number(targetWeek)>=16?10:3))
   async function read(table,columns){
     const rows=[]
     for(let start=0;start<10000;start+=500){

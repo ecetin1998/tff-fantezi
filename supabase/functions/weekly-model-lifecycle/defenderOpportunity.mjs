@@ -44,3 +44,14 @@ export function credibleAttackWeights(position,role,rates=[],forecastXg=null){
     assist:Math.max(1e-6,.90*adjustedXa+.10*assists),
     adjustedXg,adjustedXa,validShots,validKeys}
 }
+
+// Frozen with the run, never re-estimated inside a Monte Carlo chunk.
+function calibratedShares(weights,rates){
+  const g=Number(rates[15]),a=Number(rates[16])
+  if(!Number.isFinite(g)||!Number.isFinite(a)||g<.58||g>1.09||a<1||a>1.09)return weights
+  return {...weights,goal:weights.goal*g,assist:weights.assist*a}
+}
+
+export function calibratedAttackWeights(position,role,rates=[]){
+  return calibratedShares(credibleAttackWeights(position,role,rates),rates)
+}
