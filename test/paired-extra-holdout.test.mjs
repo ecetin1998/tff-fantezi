@@ -44,7 +44,11 @@ test('extra holdout workflow is shadow-only and resumes with bounded chunks', ()
   const workflow = read('../.github/workflows/paired-extra-holdout.yml');
   assert.match(workflow, /draws=\$\{chunk_size\}/);
   assert.match(workflow, /chunk_size=250/);
-  assert.match(workflow, /paired-gksot-sim-mh13-14/);
+  const keeper = read('../.github/workflows/paired-gk-metrics-holdout.yml');
+  assert.match(keeper, /paired-gksot-sim-mh13-14/);
+  assert.match(keeper, /draws=\$\{chunk_size\}/);
+  assert.doesNotMatch(keeper, /mode=finalize/);
+  assert.doesNotMatch(workflow, /run_to_50k paired-gksot/);
   assert.match(workflow, /paired-striker-sim-mh12/);
   assert.match(workflow, /paired-striker-sim-mh13-14/);
   assert.doesNotMatch(workflow, /mode=finalize/);

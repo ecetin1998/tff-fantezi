@@ -154,9 +154,8 @@ async function main(req) {
       }
     }
     // Only seed a complete upcoming round, in a single transaction.
-    const run=await sb.from("scout_model_runs").select("gameweek").eq("is_current",true).eq("status","ready").single();
-    assert(run.error,"CURRENT_WEEK");
-    for(const next of [Number(run.data.gameweek),Number(run.data.gameweek)+1]) {
+    const lastRound=Math.max(...history.filter(x=>x.season===SEASON).map(x=>Number(x.gameweek)));
+    for(const next of [lastRound,lastRound+1]) {
       if(next<17||next>34)continue;
       const rows=providerFixtures.filter(f=>Number((String(f.round||"").match(/(\d+)$/)||[])[1])===next)
         .map(f=>({mid:Number(f.id),h:teamId(f.homeTeam?.name),a:teamId(f.awayTeam?.name),ko:f.date}));
