@@ -145,11 +145,25 @@ async function main(req) {
     // old deadlock where a fixture stayed "Başlamadı" forever and therefore
     // never became eligible for the supplementary box-score collector.
     const providerFixtures=[];
-    if(used+3<=budget && (remaining===null||remaining>13)) {
-      for(const offset of [0,100,200]){
+    if(used+4<=budget && (remaining===null||remaining>14)) {
+      for(const offset of [0,100,200,300]){
         const res=await provider("/matches?leagueId="+LEAGUE+"&season=2026&limit=100&offset="+offset);
         if (!Array.isArray(res.data)) throw new Error("FIXTURE_SHAPE_ERROR");
         providerFixtures.push(...res.data);
+        if(res.data.length<100)break;
+      }
+    }
+    // Only seed a complete upcoming round, in a single transaction.
+    const run=await sb.from("scout_model_runs").select("gameweek").eq("is_current",true).eq("status","ready").single();
+    assert(run.error,"CURRENT_WEEK");
+    for(const next of [Number(run.data.gameweek),Number(run.data.gameweek)+1]) {
+      if(next<17||next>34)continue;
+      const rows=providerFixtures.filter(f=>Number((String(f.round||"").match(/(\d+)$/)||[])[1])===next)
+        .map(f=>({mid:Number(f.id),h:teamId(f.homeTeam?.name),a:teamId(f.awayTeam?.name),ko:f.date}));
+      if(rows.length===9&&rows.every(r=>r.h&&r.a&&Number.isSafeInteger(r.mid)&&millis(r.ko)>Date.now())&&
+         new Set(rows.flatMap(r=>[r.h,r.a])).size===18){
+        const seed=await sb.rpc("scout_ingest_fixtures",{p_round:next,p_rows:rows});
+        assert(seed.error,"SEED_NEXT_ROUND");
       }
     }
     const finishedStates=new Set(["Finished","Finished after penalties","Finished after extra time"]);

@@ -9,7 +9,7 @@ export function blendRecentVerifiedAttackRates({xgPer90,xaPer90,window,targetWee
   const unchanged={xgPer90:rawXg,xaPer90:rawXa,usedXg:false,usedXa:false,sourceWeightXg:0,sourceWeightXa:0,reason:"unverified_recent_window"}
   if(!window || Number(window.to_gameweek)!==Number(targetWeek)-1 ||
       Number(window.from_gameweek)!==Number(targetWeek)-4 ||
-      String(window.source_name||"")!==`FotMob_MH${Number(targetWeek)-4}_${Number(targetWeek)-1}_verified_match_level_exposure`)
+      window.source_name!=="Scout_verified_match_exposure_v1" && String(window.source_name||"")!==`FotMob_MH${Number(targetWeek)-4}_${Number(targetWeek)-1}_verified_match_level_exposure`)
     return unchanged
   const played=Number(window.played_games), minutes=Number(window.played_minutes)
   if(!Number.isFinite(played)||played<2||played>4||!Number.isFinite(minutes)||minutes<180)
