@@ -20,8 +20,7 @@ on:
       - ".github/workflows/weekly-model-lifecycle.yml"
       - "supabase/migrations/20260929*.sql"
       - "supabase/migrations/20261019195000_red_card_qa_rounding_epsilon.sql"
-  schedule:
-    - cron: '17 * * * *'
+  # Supabase Cron scout-weekly-dispatch triggers workflow_dispatch.
   workflow_dispatch:
     inputs:
       release_mh15_joint_v3:
@@ -40,7 +39,7 @@ permissions:
 
 concurrency:
   group: weekly-model-lifecycle
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   mh15_joint_release:
@@ -56,7 +55,7 @@ jobs:
         run: bash scripts/release-mh15-joint-v3.sh
 
   lifecycle:
-    if: ${{ !inputs.release_mh15_joint_v3 && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[release-mh15-joint-v3]')) && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[cache-only]')) }}
+    if: ${{ !(github.event_name == 'push' && contains(github.event.head_commit.message, '[clock-only]')) && !inputs.release_mh15_joint_v3 && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[release-mh15-joint-v3]')) && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[cache-only]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
