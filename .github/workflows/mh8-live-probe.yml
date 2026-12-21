@@ -35,7 +35,7 @@ jobs:
             --retry 3 --retry-delay 2 --retry-all-errors \
             -H 'Cache-Control: no-cache' "$BASE/api/scout-data?section=matches")"
           printf '%s' "$api" | jq -e \
-            '.current_run.is_current == true and .current_run.status == "ready" and (.matches | length) == 9'
+            '((.current_run.is_current == true) or (.current_run.is_current == false and .current_run.is_preview == true and .current_run.gameweek == (.current_run.results_gameweek + 1))) and .current_run.status == "ready" and (.matches | length) == 9'
           echo "EXPECTED_GAMEWEEK=$(printf '%s' "$api" | jq -er '.current_run.gameweek')" >> "$GITHUB_ENV"
       - name: Verify React SSR page headings against the published gameweek
         # Share the release verifier instead of stripping HTML tags with regex:

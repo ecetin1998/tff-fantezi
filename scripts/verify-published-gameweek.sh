@@ -25,7 +25,7 @@ for attempt in $(seq 1 8); do
   published="error"
   if [[ "$success" == true ]]; then
     published="$(jq -er '.current_run.gameweek' "$tmp/api" 2>/dev/null || echo error)"
-    jq -e '.current_run.is_current == true and .current_run.status == "ready" and (.matches|length) == 9' "$tmp/api" >/dev/null || success=false
+    jq -e '((.current_run.is_current == true) or (.current_run.is_current == false and .current_run.is_preview == true and .current_run.gameweek == (.current_run.results_gameweek + 1))) and .current_run.status == "ready" and (.matches|length) == 9' "$tmp/api" >/dev/null || success=false
     [[ "$published" == "$EXPECTED_GAMEWEEK" ]] || success=false
   fi
 

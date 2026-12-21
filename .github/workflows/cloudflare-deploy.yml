@@ -95,7 +95,7 @@ jobs:
           response="$(curl --fail-with-body --show-error --silent --max-time 40 \
             -H 'Cache-Control: no-cache' \
             "$BASE_URL/api/scout-data?section=matches")"
-          printf '%s' "$response" | jq -e '.current_run.is_current == true and .current_run.status == "ready" and (.current_run.gameweek|type) == "number" and .current_run.gameweek >= 1 and (.matches|length) > 0' > /dev/null
+          printf '%s' "$response" | jq -e '((.current_run.is_current == true) or (.current_run.is_current == false and .current_run.is_preview == true and .current_run.gameweek == (.current_run.results_gameweek + 1))) and .current_run.status == "ready" and (.current_run.gameweek|type) == "number" and .current_run.gameweek >= 1 and (.matches|length) > 0' > /dev/null
           echo "gameweek=$(printf '%s' "$response" | jq -er '.current_run.gameweek')" >> "$GITHUB_OUTPUT"
           echo "run_id=$(printf '%s' "$response" | jq -er '.current_run.id')" >> "$GITHUB_OUTPUT"
       - name: Verify site displays current gameweek (not only DB)
