@@ -1,6 +1,7 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2"
 import {assessAvailabilityCoverage,crossTeamIdentitySupported} from "./coverage.mjs"
 import {SECONDARY_URL,parseWmrAvailability,matchSupplementaryPlayer,verifyWmrSuspension} from "./secondarySources.mjs"
+import {classifyPlayedFixtureBan} from "./suspensionWeek.mjs"
 
 const AUDIENCE="tff-fantezi-scout"
 const ISSUER="https://token.actions.githubusercontent.com"
@@ -636,6 +637,55 @@ Deno.serve(async(req:Request)=>{
       independentHealthApplied++
     }
 
+    // The availability page describes the next real fixture, not necessarily
+    // the currently published fantasy week. A player who already played MH N
+    // cannot receive a retrospective MH N suspension from this feed.
+    const [currentPlayedQ,nextFixturesQ]=await Promise.all([
+      sb.from("scout_highlightly_player_matches").select("player_id,team_id,minutes,yellow_cards,red_cards").eq("season","2026-27").eq("gameweek",targetWeek).not("player_id","is",null),
+      sb.from("fixtures").select("home_team_id,away_team_id,match_date").eq("gameweek",targetWeek+1),
+    ])
+    if(currentPlayedQ.error)throw currentPlayedQ.error
+    if(nextFixturesQ.error)throw nextFixturesQ.error
+    const followingFixtures=new Map<number,string>()
+    for(const fx of nextFixturesQ.data||[]){
+      for(const team of [Number(fx.home_team_id),Number(fx.away_team_id)])followingFixtures.set(team,String(fx.match_date).slice(0,10))
+    }
+    const secondaryById=new Map<number,any>(secondaryObservations.map(o=>[Number(o.player_id),o]))
+    const primaryById=new Map<number,any>(matched.map(row=>[Number(row.player_id),row]))
+    const futureCases:any[]=[]
+    let playedFixtureBansCleared=0
+    for(const played of currentPlayedQ.data||[]){
+      const id=Number(played.player_id),teamId=Number(played.team_id),prior=next.get(id)
+      if(!prior || activePlayerTeam.get(id)!==teamId || prior.availability_type!=="suspensions")continue
+      // An explicit verified verdict is stronger than a conflicting provider row.
+      if(verdictsByPlayer.get(id)?.some(v=>v.affected_gameweeks?.some((w:any)=>Number(w)===targetWeek)))continue
+      const kickoff=fixturesByTeam.get(teamId)?.kickoff_at||fixturesByTeam.get(teamId)?.match_date
+      const primary=primaryById.get(id)
+      const obs=secondaryById.get(id)
+      const decision=classifyPlayedFixtureBan({played:played.minutes,primaryBan:true,
+        secondary:primary?.kind==="suspensions"&&/1\s*maç/i.test(primary.reason||"")?obs:null,
+        fixtureDate:String(kickoff||"").slice(0,10),seasonYellow:seasonCards.get(id),
+        matchYellow:played.yellow_cards,matchRed:played.red_cards,nextFixtureDate:followingFixtures.get(teamId)})
+      if(!decision.clearCurrent)continue
+      if(decision.nextWeekYellowBan)futureCases.push({
+        season:"2026-27",player_id:id,team_id:teamId,offense_gameweek:targetWeek,
+        match_ban_count:1,affected_gameweeks:[targetWeek+1],
+        reason:`MH${targetWeek} kart eşiği; MH${targetWeek+1} bir maç sarı kart cezası`,
+        source_name:"Highlightly match cards / season card tally / two availability sources",
+        source_url:SECONDARY_URL,confirmed_at:now
+      })
+      next.set(id,{...prior,availability_type:"baseline",availability_probability:1,
+        reason:null,canonical_reason:null,suspension_end:null,suspension_fixture:null,
+        injury_date:null,expected_return:null,expected_return_date:null,
+        detail_source_label:"played_fixture_suspension_not_applicable",checked_at:now})
+      playedFixtureBansCleared++
+    }
+    if(futureCases.length){
+      const w=await sb.from("scout_verified_disciplinary_cases").upsert(futureCases,{
+        onConflict:"season,player_id,offense_gameweek",ignoreDuplicates:true})
+      if(w.error)throw w.error
+    }
+
     const comparable=(r:any)=>JSON.stringify([
       r?.availability_type,Number(r?.availability_probability??1),r?.canonical_reason||null,
       r?.injury_date||null,r?.suspension_end||null,r?.expected_return||null,r?.expected_return_date||null,r?.suspension_fixture||null
@@ -679,6 +729,7 @@ Deno.serve(async(req:Request)=>{
       official_ban_applied:officialBanApplied,expired_ban_cleared:expiredBanCleared,
       source_only_injury_risks:sourceOnlyRisks,long_term_confirmed_absences:longTermConfirmed,
       independent_health_applied:independentHealthApplied,
+      played_fixture_bans_cleared:playedFixtureBansCleared,future_card_bans_detected:futureCases.length,
     })
   }catch(error:any){
     return Response.json({error:String(error?.message||error)},{status:500})

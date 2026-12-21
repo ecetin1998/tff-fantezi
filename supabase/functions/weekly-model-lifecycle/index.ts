@@ -1,4 +1,5 @@
 import {freezeAttack} from "./attackCalibration.mjs"
+import {scopeVerifiedBan} from "./suspensionWeek.mjs"
 import {verifiedHealthForecastChanges} from "./verifiedHealthRefresh.mjs"
 import {checkedJointConfig,isJointModel,jointAnchorBenchmark,jointAnchorId,jointMetaKey,jointWeek,nextWeeklyModel,rebindJointPlan,releaseFactors} from "./jointReleasePolicy.mjs"
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2"
@@ -397,7 +398,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
       .eq("season","2026-27").gte("gameweek",Math.max(1,target-2)).lt("gameweek",target)
       .eq("started",true).eq("verified_first_11",true),
     sb.from("scout_verified_disciplinary_cases")
-      .select("player_id,team_id,offense_gameweek,affected_gameweeks")
+      .select("player_id,team_id,offense_gameweek,affected_gameweeks,reason,source_url")
       .eq("season","2026-27").lt("offense_gameweek",target),
     sb.from("scout_player_recent_verified_advanced_window")
       .select("player_id,from_gameweek,to_gameweek,played_games,played_minutes,xg_observed_games,xg_observed_minutes,xa_observed_games,xa_observed_minutes,xg_per90,xa_per90,source_name")
@@ -508,8 +509,9 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
   const roleDraft:any[]=[]
   const weightsByTeam=new Map<number,{id:number,goal:number,assist:number,available:number}[]>()
   for(const p of players){
-    const id=Number(p.id),prior=priorMap.get(id)||{},s=statsMap.get(id)||{},r=roleMap.get(id)||{},av=avMap.get(id)
-    if(!av)throw new Error("AVAILABILITY_MISSING_"+id)
+    const id=Number(p.id),prior=priorMap.get(id)||{},s=statsMap.get(id)||{},r=roleMap.get(id)||{},storedAv=avMap.get(id)
+    if(!storedAv)throw new Error("AVAILABILITY_MISSING_"+id)
+    const av=scopeVerifiedBan({availability:storedAv,cases:suspensionCasesByPlayer.get(id)||[],gameweek:target,teamId:p.team_id,fixtureLabel:targetSuspensionFixtures.get(Number(p.team_id))||null})
     const minuteHistory=recent.get(id)||[]
     const rows=minuteHistory.slice(0,5) // retain calibrated role/attack lookback
     const verifiedStarts=verifiedXiEvidence.get(id)||[]
