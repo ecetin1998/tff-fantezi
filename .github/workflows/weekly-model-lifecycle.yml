@@ -28,6 +28,10 @@ on:
         description: 'Publish only the exact, signed MH15 joint V3 candidate'
         type: boolean
         default: false
+      resume_preview_run_id:
+        description: 'Resume QA for an exact already simulated, unpublished next-week preview'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -219,6 +223,8 @@ jobs:
         shell: bash
         env:
           OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
+          PREVIEW_RESUME_MESSAGE: ${{ github.event.head_commit.message || '' }}
+          PREVIEW_RESUME_INPUT: ${{ inputs.resume_preview_run_id || '' }}
         run: |
           set -euo pipefail
           # Fetch a fresh job-scoped GitHub OIDC token for this step: initial JWT expires
@@ -227,7 +233,16 @@ jobs:
             -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}" | jq -er '.value')"
           echo "::add-mask::$OIDC_TOKEN"
-          response="$(jq -n --arg sha "$GITHUB_SHA" '{action:"prepare_current",code_sha:$sha}' |             curl --show-error --silent --max-time 240               -H "Authorization: Bearer $OIDC_TOKEN"               -H "Content-Type: application/json"               --data-binary @- "$FUNCTIONS_URL/weekly-model-lifecycle")"
+          resume="$PREVIEW_RESUME_INPUT"
+          if [[ -z "$resume" && "$GITHUB_EVENT_NAME" == "push" && "$PREVIEW_RESUME_MESSAGE" =~ \[resume-preview:([0-9a-f-]{36})\] ]]; then
+            resume="${BASH_REMATCH[1]}"
+          fi
+          if [[ -n "$resume" ]]; then
+            payload="$(jq -n --arg run "$resume" '{action:"resume_preview",run_id:$run}')"
+          else
+            payload="$(jq -n --arg sha "$GITHUB_SHA" '{action:"prepare_current",code_sha:$sha}')"
+          fi
+          response="$(printf '%s' "$payload" |             curl --show-error --silent --max-time 240               -H "Authorization: Bearer $OIDC_TOKEN"               -H "Content-Type: application/json"               --data-binary @- "$FUNCTIONS_URL/weekly-model-lifecycle")"
           echo "$response" | jq .
           test "$(printf '%s' "$response" | jq -r '.ok // false')" = "true"
           # The Github code SHA is not proof that the matching Edge version
@@ -249,13 +264,14 @@ jobs:
           echo "refresh=$(printf '%s' "$response" | jq -r '.refresh_required // false')" >> "$GITHUB_OUTPUT"
           echo "snapshot=$(printf '%s' "$response" | jq -r '.snapshot_allowed // false')" >> "$GITHUB_OUTPUT"
           echo "preview=$(printf '%s' "$response" | jq -r '.preview // false')" >> "$GITHUB_OUTPUT"
+          echo "resume=$(printf '%s' "$response" | jq -r '.resume_simulation // false')" >> "$GITHUB_OUTPUT"
           echo "run_id=$(printf '%s' "$response" | jq -r '.run_id // empty')" >> "$GITHUB_OUTPUT"
           echo "parent_run_id=$(printf '%s' "$response" | jq -r '.parent_run_id // empty')" >> "$GITHUB_OUTPUT"
           echo "gameweek=$(printf '%s' "$response" | jq -r '.gameweek // empty')" >> "$GITHUB_OUTPUT"
           echo "benchmark=$(printf '%s' "$response" | jq -r '.benchmark // empty')" >> "$GITHUB_OUTPUT"
 
       - name: Run 50K current-MH refresh
-        if: steps.status.outputs.ready != 'true' && steps.current_refresh.outputs.refresh == 'true'
+        if: steps.status.outputs.ready != 'true' && steps.current_refresh.outputs.refresh == 'true' && steps.current_refresh.outputs.resume != 'true'
         shell: bash
         env:
           OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
@@ -309,7 +325,7 @@ jobs:
             curl --silent --show-error --max-time 90 \
               -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" \
               --data-binary @- "$FUNCTIONS_URL/weekly-model-lifecycle" | \
-            jq -e '.pass == true and .allocation.pass == true and .distribution.pass == true and .no_writes == true'
+            tee "$RUNNER_TEMP/preview-audit.json" | jq -e 'if .pass == true and .allocation.pass == true and .distribution.pass == true and .no_writes == true then . else error(tostring) end'
 
       - name: Optimize current-MH recommended squad
         if: steps.status.outputs.ready != 'true' && steps.current_refresh.outputs.refresh == 'true'

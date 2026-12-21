@@ -853,7 +853,7 @@ async function prepareNextPreview(sb:any,current:any,status:any,body:any,policy:
     if(publication.data?.run_id===existing.data.id)return {refresh_required:false,reason:"PREVIEW_INPUT_CONTENT_UNCHANGED",preview:true,gameweek:target,cutover_at:policy.cutoverAt}
   }
   const result=await prepare(sb,current,status,{...body,preview:true,previewFingerprint:fingerprint,statsWeek,previewObservations:obs.data||[],previewHealth:health.data||[]})
-  return {...result,refresh_required:true,snapshot_allowed:false,preview:true,parent_run_id:current.id,cutover_at:policy.cutoverAt,
+  return {...result,resume_simulation:result.reused===true,refresh_required:true,snapshot_allowed:false,preview:true,parent_run_id:current.id,cutover_at:policy.cutoverAt,
     suspension_return_policy:"verified-xi-ban-return-v2",baseline_through_gameweek:statsWeek}
 }
 
@@ -1673,6 +1673,18 @@ Deno.serve(async(req:Request)=>{
         benchmark=String(metaRef.data?.benchmark_version||"")
       }
       if(!benchmark)return Response.json({ok:false,error:"AUDIT_BENCHMARK_MISSING"},{status:409})
+      // Preview candidates explicitly bind the complete finalized season baseline.
+      // A regular candidate is still required to use the immediately preceding week.
+      let auditStatsWeek=gw-1
+      if(String(run.notes||"").startsWith("weekly-preview:")){
+        const baseline=await sb.from("scout_replay_input_meta").select("source_note").eq("gameweek",gw).eq("benchmark_version",benchmark).single()
+        if(baseline.error)throw baseline.error
+        const note=String(baseline.data?.source_note||"")
+        const match=note.match(/final baseline MH(\d+) \+ completed fixture evidence/)
+        if(!note.startsWith(String(run.notes).split(" • ")[0]+" •")||!match||![gw-2,gw-1].includes(Number(match[1])))
+          throw new Error("PREVIEW_AUDIT_BASELINE_PROVENANCE_MISSING")
+        auditStatsWeek=Number(match[1])
+      }
       const [players,matches,fixtures,shares,projections,matchPreds,goalConfig,meta,teamStats,tactical]=await Promise.all([
         sb.from("scout_replay_player_inputs").select("player_id,club_id,position,rates,availability,source_note").eq("gameweek",gw).eq("benchmark_version",benchmark),
         sb.from("scout_replay_match_inputs").select("match_id,home_team_id,away_team_id,home_lambda,away_lambda,source_note").eq("gameweek",gw).eq("benchmark_version",benchmark),
@@ -1682,7 +1694,7 @@ Deno.serve(async(req:Request)=>{
         sb.from("scout_match_predictions").select("match_id,home_xg,away_xg,home_cs_probability,away_cs_probability").eq("run_id",runId),
         sb.from("scout_goal_distribution_config").select("alpha_used,distribution,gate_passed").eq("active",true).order("created_at",{ascending:false}).limit(1).maybeSingle(),
         sb.from("scout_replay_input_meta").select("own_goal_fraction,lineup_factors").eq("gameweek",gw).eq("benchmark_version",benchmark).maybeSingle(),
-        sb.from("scout_team_season_stats").select("team_id,through_gameweek,advanced_matches,matches_played").eq("through_gameweek",gw-1),
+        sb.from("scout_team_season_stats").select("team_id,through_gameweek,advanced_matches,matches_played").eq("through_gameweek",auditStatsWeek),
         sb.from("scout_team_tactical_profiles").select("team_id,through_gameweek,coverage,event_shot_sample,conceded_channel_sample_actions").eq("season","2026-27")
       ])
       for(const q of [players,matches,fixtures,shares,projections,matchPreds,goalConfig,meta,teamStats,tactical])if(q.error)throw q.error
@@ -1750,7 +1762,7 @@ Deno.serve(async(req:Request)=>{
       return Response.json({
         ok:pass,pass,run_id:runId,gameweek:gw,benchmark,
         allocation:prep,distribution:realized,warnings,
-        team_advanced_rows:teamAdvanced.length,
+        team_advanced_rows:teamAdvanced.length,audit_baseline_through_gameweek:auditStatsWeek,
         inferred_weak_zones:weakZones.length,
         no_writes:true
       },{status:pass?200:409})
@@ -1800,6 +1812,21 @@ Deno.serve(async(req:Request)=>{
       const policy=nextForecastPolicy({firstKickoff:status.first_kickoff_at,targetReady:status.target_ready,closed:status.complete_current})
       const result=policy.started?await prepareNextPreview(sb,current,status,body,policy):await prepareCurrentRefresh(sb,current,body)
       return Response.json({ok:true,...result})
+    }
+    if(action==="resume_preview"){
+      const policy=nextForecastPolicy({firstKickoff:status.first_kickoff_at,targetReady:status.target_ready,closed:status.complete_current})
+      const runId=String(body.run_id||"")
+      const runQ=await sb.from("scout_model_runs").select("id,gameweek,status,simulation_count,is_current,notes").eq("id",runId).single()
+      if(runQ.error)throw runQ.error
+      const run=runQ.data, key=String(run.notes||"").split(" • ")[0]
+      if(!policy.buildPreview||run.is_current||run.status!=="ready"||Number(run.simulation_count)!==50000||
+         Number(run.gameweek)!==Number(current.gameweek)+1||!key.startsWith("weekly-preview:"+current.id+":mh"+run.gameweek+":"))
+        throw new Error("PREVIEW_RESUME_NOT_ALLOWED")
+      const meta=await sb.from("scout_replay_input_meta").select("benchmark_version").eq("gameweek",run.gameweek).like("source_note",key+" •%").single()
+      if(meta.error)throw meta.error
+      return Response.json({ok:true,reused:true,resume_simulation:true,refresh_required:true,snapshot_allowed:false,preview:true,
+        parent_run_id:current.id,run_id:runId,gameweek:run.gameweek,benchmark:meta.data.benchmark_version,
+        suspension_return_policy:"verified-xi-ban-return-v2"})
     }
     if(action==="publish_preview"){
       const result=await publishNextPreview(sb,current,status,String(body.run_id||""))
