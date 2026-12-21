@@ -170,6 +170,7 @@ jobs:
           response="$(curl --fail --show-error --silent             -H "Authorization: Bearer $OIDC_TOKEN"             -H "Content-Type: application/json"             --data '{"action":"status"}'             "$FUNCTIONS_URL/weekly-model-lifecycle")"
           echo "$response" | jq .
           echo "ready=$(printf '%s' "$response" | jq -r '.ready_to_advance // false')" >> "$GITHUB_OUTPUT"
+          echo "started=$(printf '%s' "$response" | jq -r '.current_started // false')" >> "$GITHUB_OUTPUT"
           echo "current_gw=$(printf '%s' "$response" | jq -r '.current_gameweek')" >> "$GITHUB_OUTPUT"
           echo "target_gw=$(printf '%s' "$response" | jq -r '.target_gameweek')" >> "$GITHUB_OUTPUT"
           # A successful workflow is NOT proof that the Fantasy week closed.
@@ -192,9 +193,9 @@ jobs:
           fi
 
       - name: Audit current match strengths, NB2 clean sheets and player allocations
-        # A fully CLOSED MH9 must be evaluated by its frozen actuals and MH10 candidate QA,
-        # not an obsolete in-week pre-kickoff projection audit.
-        if: steps.status.outputs.ready != 'true'
+        # After kickoff only the next-week candidate is audited. Never revalidate
+        # or republish the locked current forecast as if the matches were future.
+        if: steps.status.outputs.ready != 'true' && steps.status.outputs.started != 'true'
         shell: bash
         env:
           OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
@@ -233,7 +234,8 @@ jobs:
           # was deployed BEFORE prepare_current began. Require its measured
           # source note coverage to avoid publishing stale-model 50K outputs.
           if [[ "$(printf '%s' "$response" | jq -r '.refresh_required // false')" == "true" ]] &&
-             [[ "$(printf '%s' "$response" | jq -r '.gameweek // 0')" == "12" ]]; then
+             [[ "$(printf '%s' "$response" | jq -r '.gameweek // 0')" == "12" ]] &&
+             [[ "$(printf '%s' "$response" | jq -r '.preview // false')" != "true" ]]; then
             used="$(printf '%s' "$response" | jq -r '.source_window_applied_players // 0')"
             test "$used" -ge 100 || {
               echo "::error title=New source window not consumed::Only $used players. Stop before 50K; deploy Edge and retry."
@@ -246,6 +248,7 @@ jobs:
           fi
           echo "refresh=$(printf '%s' "$response" | jq -r '.refresh_required // false')" >> "$GITHUB_OUTPUT"
           echo "snapshot=$(printf '%s' "$response" | jq -r '.snapshot_allowed // false')" >> "$GITHUB_OUTPUT"
+          echo "preview=$(printf '%s' "$response" | jq -r '.preview // false')" >> "$GITHUB_OUTPUT"
           echo "run_id=$(printf '%s' "$response" | jq -r '.run_id // empty')" >> "$GITHUB_OUTPUT"
           echo "parent_run_id=$(printf '%s' "$response" | jq -r '.parent_run_id // empty')" >> "$GITHUB_OUTPUT"
           echo "gameweek=$(printf '%s' "$response" | jq -r '.gameweek // empty')" >> "$GITHUB_OUTPUT"
@@ -344,6 +347,7 @@ jobs:
           OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
           RUN_ID: ${{ steps.current_refresh.outputs.run_id }}
           PARENT_RUN_ID: ${{ steps.current_refresh.outputs.parent_run_id }}
+          PREVIEW: ${{ steps.current_refresh.outputs.preview }}
         run: |
           set -euo pipefail
           # Fetch a fresh job-scoped GitHub OIDC token for this step: initial JWT expires
@@ -355,7 +359,12 @@ jobs:
           for stage in qa integrity bugfix; do
             jq -n --arg run "$RUN_ID" --arg stage "$stage" '{stage:$stage,run_id:$run}' |               curl --fail --show-error --silent -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json"                 --data-binary @- "$FUNCTIONS_URL/model-refresh-control" | jq .
           done
-          jq -n --arg run "$RUN_ID" --arg parent "$PARENT_RUN_ID" '{stage:"model_gate",run_id:$run,parent_run_id:$parent}' |             curl --fail --show-error --silent -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json"               --data-binary @- "$FUNCTIONS_URL/model-refresh-control" | jq .
+          if [[ "$PREVIEW" == "true" ]]; then
+            jq -n --arg run "$RUN_ID" '{action:"publish_preview",run_id:$run}' |
+              curl --fail --show-error --silent -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" --data-binary @- "$FUNCTIONS_URL/weekly-model-lifecycle" | jq -e '.published == true and .is_current == false'
+          else
+            jq -n --arg run "$RUN_ID" --arg parent "$PARENT_RUN_ID" '{stage:"model_gate",run_id:$run,parent_run_id:$parent}' | curl --fail --show-error --silent -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" --data-binary @- "$FUNCTIONS_URL/model-refresh-control" | jq .
+          fi
 
       - name: Freeze refreshed current-MH snapshot
         # Only before first kickoff. A frozen week backtest already exists when
@@ -375,7 +384,7 @@ jobs:
           jq -n --arg run "$RUN_ID" '{action:"snapshot",run_id:$run}' |             curl --fail --show-error --silent -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json"               --data-binary @- "$FUNCTIONS_URL/weekly-model-lifecycle" | jq .
 
       - name: Promote refreshed current MH
-        if: steps.status.outputs.ready != 'true' && steps.current_refresh.outputs.refresh == 'true'
+        if: steps.status.outputs.ready != 'true' && steps.current_refresh.outputs.refresh == 'true' && steps.current_refresh.outputs.preview != 'true'
         env:
           OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
           RUN_ID: ${{ steps.current_refresh.outputs.run_id }}
@@ -390,7 +399,7 @@ jobs:
           jq -n --arg run "$RUN_ID" '{stage:"promote",run_id:$run}' |             curl --fail --show-error --silent -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json"               --data-binary @- "$FUNCTIONS_URL/model-refresh-control" | jq .
 
       - name: Verify refreshed current MH
-        if: steps.status.outputs.ready != 'true' && steps.current_refresh.outputs.refresh == 'true'
+        if: steps.status.outputs.ready != 'true' && steps.current_refresh.outputs.refresh == 'true' && steps.current_refresh.outputs.preview != 'true'
         env:
           OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
           GAMEWEEK: ${{ steps.current_refresh.outputs.gameweek }}

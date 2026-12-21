@@ -396,11 +396,12 @@ Deno.serve(async(req:Request)=>{
       // Stop late in-week refreshes from being promoted after all real football
       // results are final. New-GW candidates are unaffected by this guard.
       const [candidateQ,activeQ]=await Promise.all([
-        sb.from("scout_model_runs").select("gameweek,is_current,model_version").eq("id",runId).single(),
+        sb.from("scout_model_runs").select("gameweek,is_current,model_version,notes").eq("id",runId).single(),
         sb.from("scout_model_runs").select("id,gameweek,model_version").eq("is_current",true).single()
       ])
       if(candidateQ.error)throw candidateQ.error
       if(activeQ.error)throw activeQ.error
+      if(String(candidateQ.data.notes||"").startsWith("weekly-preview:"))return Response.json({error:"PREVIEW_CANNOT_PROMOTE_AS_OFFICIAL"},{status:409})
       const candidateWeek=Number(candidateQ.data.gameweek)
       if(candidateWeek===15&&Number(activeQ.data.gameweek)===15&&
          jointLabel(activeQ.data.model_version)&&!jointLabel(candidateQ.data.model_version))
@@ -414,6 +415,9 @@ Deno.serve(async(req:Request)=>{
           return Response.json({error:"JOINT_RELEASE_PARENT_OR_DEADLINE_CHANGED"},{status:409})
       }
       if(candidateWeek===Number(activeQ.data.gameweek)&&!candidateQ.data.is_current){
+        const first=await sb.from("scout_match_predictions").select("kickoff_at").eq("run_id",activeQ.data.id).order("kickoff_at").limit(1).single()
+        if(first.error)throw first.error
+        if(Date.now()>=Date.parse(first.data.kickoff_at))return Response.json({ok:false,reason:"GAMEWEEK_FORECAST_FROZEN_AT_KICKOFF",promotion_blocked:true},{status:409})
         const finalQ=await sb.from("scout_match_history")
           .select("match_id,match_status,home_goals,away_goals")
           .eq("season","2026-27").eq("gameweek",candidateWeek)

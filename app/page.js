@@ -63,7 +63,7 @@ export default async function Home(){
       <div className="card home-intro-hero">
         <div className="home-hero-kicker">
           <span className="eyebrow">SÜPER LİG FANTEZİ ANALİZ PLATFORMU</span>
-          <span className="home-live-pill">MH{run?.gameweek||'—'} • {simulationLabel} simülasyon</span>
+          <span className="home-live-pill">MH{run?.gameweek||'—'}{run?.is_preview?' ön tahmini':''} • {simulationLabel} simülasyon</span>
         </div>
         <h1>Fantezi Lig Rehberi<br/><span>Veriyi oku, kararı sen ver.</span></h1>
         <p>Oyuncu rolü, dakika ihtimali, maç modeli ve puan dağılımını tek bir karar ekranında birleştiriyoruz. Tek bir “doğru kadro” yerine, nedenini görebildiğin daha güçlü seçimler yap.</p>
@@ -89,8 +89,8 @@ export default async function Home(){
         <div className="card spotlight-card home-status-card home-status-week">
           <span>Yayınlanan hafta</span>
           <b>MH{run?.gameweek||'—'}</b>
-          <small>{matchCount} maç • {playerCount} oyuncu • {simulationLabel} simülasyon</small>
-          <strong>Canlı <em>model</em></strong>
+          <small>{matchCount} maç • {playerCount} oyuncu • {simulationLabel} simülasyon{run?.is_preview?<><br/>MH{run.results_gameweek} puanları kapanış bekliyor.</>:null}</small>
+          <strong>{run?.is_preview?'Ön tahmin':'Canlı'} <em>model</em></strong>
         </div>
         <div className={`card spotlight-card home-status-card home-status-ready ${sourceFresh?'fresh':'stale'}`}>
           <span>Model & veri durumu</span>

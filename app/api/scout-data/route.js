@@ -6,7 +6,7 @@ import {applyScoutFilters,parseScoutQuery,SCOUT_QUERY_KEYS} from '@/lib/scoutApi
 import {buildScoutSummary,SCOUT_FEED_SCHEMA_VERSION,SCOUT_FEED_SECTIONS,scoutFeedMatchRow} from '@/lib/scoutFeed'
 import {
   getAvailability,getBacktestOverview,getBacktestSummary,getMatches,getPlayersWithProjection,
-  getRecommendation,getRoleSignals,getWeeklyPoints,getCurrentRun
+  getRecommendation,getRoleSignals,getWeeklyPoints,getCurrentRun,getForecastRun
 } from '@/lib/data'
 
 export const dynamic='force-dynamic'
@@ -23,7 +23,7 @@ function safeRun(run){
   if(!run)return null
   return {
     id:run.id,gameweek:run.gameweek,generated_at:run.generated_at,
-    source_updated_at:run.source_updated_at,status:run.status,is_current:run.is_current
+    source_updated_at:run.source_updated_at,status:run.status,is_current:run.is_current,is_preview:Boolean(run.is_preview),results_gameweek:run.results_gameweek??run.gameweek
   }
 }
 function playerRow(p){
@@ -184,7 +184,7 @@ export async function GET(request){
     if(!allowed.has(requested))return reply({schema_version:SCOUT_FEED_SCHEMA_VERSION,error:'Bilinmeyen bölüm.'},400)
     const full=(requested==='performance'||requested==='roles')&&fullAuthorized(request)
     const cachePublic=shouldUsePublicPayloadCache(full)
-    const liveRun=cachePublic?await getCurrentRun():null
+    const liveRun=cachePublic?await (['weekly','performance'].includes(requested)?getCurrentRun():getForecastRun()):null
     const payload=cachePublic
       ?await buildCached(liveRun?.id||'none',requested,parsed.team,parsed.position,parsed.limit,parsed.fieldsKey)
       :applyScoutFilters(await buildPayload(requested,true),parsed)
