@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import SquadBuilder from '@/components/SquadBuilder'
 import {createClient} from '@/lib/supabase/server'
-import {getAuthState,getSquadPlayerPool,getRecommendation,getProOverlayForRun} from '@/lib/data'
+import {getAuthState,getSquadPlayerPool,getCurrentWeekRecommendation,getProOverlayForRun} from '@/lib/data'
 import {BUDGET,FORMATIONS,SQUAD_SIZE} from '@/lib/rules'
 import SquadHistory from '@/components/SquadHistory'
 import {reportServerError} from '@/lib/observability'
@@ -67,7 +67,7 @@ export default async function Squad({searchParams}){
     <Link className="cta" href="/login">Giriş / kayıt</Link>
   </div></div>
 
-  const recommendationPromise=getRecommendation('recommended')
+  const recommendationPromise=getCurrentWeekRecommendation('recommended')
   const supabasePromise=createClient()
   const pool=await getSquadPlayerPool()
   const {players,run}=pool

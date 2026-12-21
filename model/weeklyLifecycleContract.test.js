@@ -193,10 +193,11 @@ const productionDeploy=read('.github/workflows/cloudflare-deploy.yml')
 // a fixed-key incremental cache: OpenNext/R2 may serve the previous MH for
 // much longer than the configured revalidation interval.
 assert.match(liveData,/export const getCurrentRun=cache\(_getCurrentRun\)/,'Current run query must be fresh for each request.')
+assert.match(liveData,/export const getForecastRun=cache\(_getForecastRun\)/,'Forecast publication must be refreshed per request.')
 assert.doesNotMatch(liveData,/const getCurrentRunShared=unstable_cache\(/,'Do not persistently cache the is_current pointer.')
 assert.match(liveData,/getHomeOverviewBaseShared\(run\)/,'Home overview cache key must include the verified active run.')
 assert.match(liveData,/getRecommendationBundleShared\(liveRunId/,'Squad bundle cannot span multiple gameweeks.')
-assert.match(liveData,/getMatchesShared\(\(await getCurrentRun\(\)\)\?\.id/,'Fixture page must key cached payload to live run.')
+assert.match(liveData,/getMatchesShared\(\(await getForecastRun\(\)\)\?\.id/,'Fixture page must key cached payload to the published forecast run.')
 assert.match(publicApi,/buildCached\(liveRun\?\.id\|\|'none',requested/,'Public API cache key must change at model promotion.')
 assert.match(edgeConfig,/const privateEdgeRoutes=\[\s*'\/'/,'Homepage must not be served from a shared five-minute HTML CDN cache.')
 assert.match(publishedWeekSmoke,/MH\$\{EXPECTED_GAMEWEEK\} xFP lideri/,'Production smoke must validate the visible homepage week.')

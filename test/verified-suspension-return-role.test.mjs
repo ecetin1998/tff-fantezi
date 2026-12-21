@@ -57,7 +57,7 @@ test("pre-ban regular starters never become guaranteed; no cumulative boost on s
 test("both current week and next week pipelines fetch same TFF verified bans",()=>{
  const s=readFileSync(new URL("../supabase/functions/weekly-model-lifecycle/index.ts",import.meta.url),"utf8")
  assert.match(s,/import \{restoreVerifiedSuspensionReturn\} from "\.\/suspensionReturn\.mjs"/)
- assert.equal((s.match(/scout_verified_disciplinary_cases/g)||[]).length,2)
+ assert.equal((s.match(/scout_verified_disciplinary_cases/g)||[]).length,3)
  assert.equal((s.match(/restoreVerifiedSuspensionReturn\(\{/g)||[]).length,2)
  assert.match(s,/Math\.max\(1,gw-6\)/)
  assert.match(s,/Math\.max\(1,target-6\)/)

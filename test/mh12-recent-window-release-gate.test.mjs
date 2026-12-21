@@ -24,5 +24,5 @@ test("existing stale candidate cannot be silently reused under newer SHA",()=>{
 })
 test("real source blending is present in both code paths",()=>{
  assert.equal((fn.match(/blendRecentVerifiedAttackRates\(\{/g)||[]).length,2)
- assert.equal((fn.match(/scout_player_recent_verified_advanced_window/g)||[]).length,2)
+ assert.equal((fn.match(/scout_player_recent_verified_advanced_window/g)||[]).length,3)
 })
