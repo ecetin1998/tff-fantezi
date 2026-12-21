@@ -20,6 +20,7 @@ on:
       - ".github/workflows/weekly-model-lifecycle.yml"
       - "supabase/migrations/20260929*.sql"
       - "supabase/migrations/20261019195000_red_card_qa_rounding_epsilon.sql"
+  # TFF fixtures are checked by scout-tff-hourly at :10 before model dispatch.
   # Supabase Cron scout-weekly-dispatch triggers workflow_dispatch.
   workflow_dispatch:
     inputs:
