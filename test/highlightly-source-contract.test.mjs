@@ -32,7 +32,7 @@ test("provider has independent evidence and defaults to missing, never zeroed xG
   assert.match(src,/xa:optionalNumber\(v.expectedAssists\)/);
   assert.match(src,/shots:optionalInt\(v.shotsTotal\)/);
   assert.match(src,/lineups_done/);
-  assert.match(src,/uniqueMatch\(p,activeByTeam/);
+  assert.match(src,/const candidates=activeByTeam\.get\(club\)\|\|\[\];\s*const direct=uniqueMatch\(p,candidates\);/);
   assert.match(src,/Math\.max\(0,Math\.trunc\(num\)\)/);
   const sql=read("supabase/migrations/20261117204700_highlightly_source_specific_rollups.sql");
   assert.match(sql,/security_invoker=true/);
