@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import {getAuthState,getCurrentRun,getProOverlayForRun} from '@/lib/data'
+import {getAuthState,getForecastRun,getProOverlayForRun} from '@/lib/data'
 
 export const dynamic='force-dynamic'
 
@@ -20,11 +20,8 @@ export async function GET(request){
     if(requestedRun&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedRun)){
       return Response.json({error:'INVALID_RUN_ID',request_id:requestId},{status:400,headers:privateHeaders})
     }
-    // The private projection view contains the CURRENT model only. If a
-    // cached players page requests an older run, the RPC returns [] without
-    // an error. That previously made P90 / 6+ silently disappear and made
-    // their sorting look broken. Never report an empty stale overlay as success.
-    const run=await getCurrentRun()
+    // Match the published forecast, including next-week previews.
+    const run=await getForecastRun()
     if(!run){
       return Response.json({error:'NO_CURRENT_RUN',request_id:requestId},{status:503,headers:privateHeaders})
     }

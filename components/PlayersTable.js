@@ -15,15 +15,14 @@ const PAGE_SIZE=50
 const asMulti=value=>Array.isArray(value)?value:String(value||'').split(',').filter(Boolean)
 const isAdvancedSort=key=>['p25','p90','six','xg','xa'].includes(key)
 
-export default function PlayersTable({players,total,page,pageCount,teams,filters,accessTier='visitor',staticPool=false,runId=null}){
+export default function PlayersTable({players,total,page,pageCount,teams,filters,accessTier='visitor',initialOverlayReady=false,staticPool=false,runId=null}){
   const router=useRouter()
-  const [tier,setTier]=useState(accessTier)
-  const [accessPending,setAccessPending]=useState(staticPool)
+  const tier=accessTier
   const [localFilters,setLocalFilters]=useState(filters||{})
   const [pool,setPool]=useState(players)
   const [overlayError,setOverlayError]=useState(false)
   const [overlayRequestId,setOverlayRequestId]=useState(null)
-  const [overlayReady,setOverlayReady]=useState(false)
+  const [overlayReady,setOverlayReady]=useState(initialOverlayReady)
   const [overlayRetry,setOverlayRetry]=useState(0)
   const isPro=tier==='pro'
   const isVisitor=tier==='visitor'
@@ -40,19 +39,12 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
     setLocalFilters(next)
     setQ(next.q)
     setPool(players)
-    setAccessPending(true)
-    setOverlayReady(false)
+    setOverlayReady(initialOverlayReady)
+    if(!isPro||initialOverlayReady)return
     setOverlayError(false)
     setOverlayRequestId(null)
     async function loadOverlay(){
       try{
-        const accessResponse=await fetch('/api/access',{cache:'no-store'})
-        if(!accessResponse.ok)throw new Error('Access check failed')
-        const access=await accessResponse.json()
-        if(cancelled)return
-        setTier(access.tier||'visitor')
-        if(access.plan!=='pro')return
-        // Session cookies can refresh between the access check and the Pro RPC.
         // Retry transient 403/5xx failures with a bounded backoff, never bypassing auth.
         let data=null
         for(let attempt=0;attempt<3;attempt++){
@@ -103,13 +95,12 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
         setOverlayReady(true)
       }catch{
         if(!cancelled)setOverlayError(true)
-      }finally{
-        if(!cancelled)setAccessPending(false)
+
       }
     }
     loadOverlay()
     return()=>{cancelled=true}
-  },[staticPool,runId,players,overlayRetry,router])
+  },[staticPool,runId,players,overlayRetry,router,isPro,initialOverlayReady])
 
   const navigate=useCallback(patch=>{
     const next={...(activeFilters||{}),...patch}
@@ -170,12 +161,6 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
     />:null}
 
     <div className="table-summary">{isVisitor?<><b>İlk {visiblePlayers.length}</b> oyuncu • xFP sıralaması • tüm oyuncu havuzu ücretsiz üyelikle açılır</>:<><b>{effectiveTotal}</b> oyuncu • {isPro?'Gelişmiş analiz görünümü':'ücretsiz üye görünümü'}</>}</div>
-    {accessPending&&isVisitor?<div className="filters player-filters" aria-label="Filtreler hazırlanıyor" aria-busy="true">
-      <input disabled placeholder="Oyuncu, takım veya rakip ara..." aria-label="Oyuncu arama yükleniyor"/>
-      <select disabled aria-label="Takım filtresi yükleniyor"><option>Tüm takımlar</option></select>
-      <select disabled aria-label="Mevki filtresi yükleniyor"><option>Tüm mevkiler</option></select>
-      <select disabled className="mobile-sort-select" aria-label="Sıralama yükleniyor"><option>xFP'ye göre</option></select>
-    </div>:null}
     {!isVisitor?<div className="filters player-filters">
       <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Oyuncu, takım veya rakip ara..." aria-label="Oyuncu ara"/>
       <MultiSelectFilter ariaLabel="Takım filtreleri" placeholder="Tüm takımlar" searchable
