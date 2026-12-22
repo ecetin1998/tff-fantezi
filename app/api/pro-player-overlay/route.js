@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import {getAuthState,getForecastRun,getProOverlayForRun} from '@/lib/data'
+import {getAuthState,getCurrentRun,getForecastRun,getProOverlayForRun} from '@/lib/data'
 
 export const dynamic='force-dynamic'
 
@@ -21,7 +21,7 @@ export async function GET(request){
       return Response.json({error:'INVALID_RUN_ID',request_id:requestId},{status:400,headers:privateHeaders})
     }
     // Match the published forecast, including next-week previews.
-    const run=await getForecastRun()
+    const run=request.nextUrl.searchParams.get('scope')==='draft'?await getCurrentRun():await getForecastRun()
     if(!run){
       return Response.json({error:'NO_CURRENT_RUN',request_id:requestId},{status:503,headers:privateHeaders})
     }

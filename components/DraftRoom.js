@@ -48,7 +48,7 @@ function xiScore(rows){
 }
 function Item({p,sort='xfp'}){const metric=sort==='xi'?'İlk 11 %'+Math.round(Number(p.xi_probability||0)*100):sort==='minutes'?'xDak '+Math.round(Number(p.x_minutes||0)):sort==='points'?'Toplam '+Number(p.total_points||0):sort==='price'?'Fiyat '+F(p.price):sort==='value'?'F/P '+F(p.value_score):sort==='p90'?'P90 '+F(p.p90):sort==='six'?'6+ %'+Math.round(Number(p.six_plus_probability||0)*100):null;return <div className={s.pText}><strong>{p.name||p.player_name}</strong><small>{p.team} · {P[p.position]} · {p.fixture_opponent&&p.fixture_venue?`vs ${p.fixture_opponent} (${p.fixture_venue})`:'Fikstür bekleniyor'}</small><small>xDak {Math.round(Number(p.x_minutes||0))} · İlk 11 %{Math.round(100*Number(p.xi_probability||0))} · Risk: {risk(p)}</small>{metric&&<small className={s.sortMetric}>{metric}</small>}</div>}
 
-export default function DraftRoom({initialRoom='',initialInvite=''}) {
+export default function DraftRoom({initialRoom='',initialInvite='',isPro=false,initialRunId=null,initialMetrics}) {
  const client=useMemo(()=>createClient(),[])
  const [id,setId]=useState(initialRoom)
  const [room,setRoom]=useState(null)
@@ -60,9 +60,14 @@ export default function DraftRoom({initialRoom='',initialInvite=''}) {
  const [renameName,setRenameName]=useState('')
  const [sort,setSort]=useState('xfp')
  const [sortDirection,setSortDirection]=useState('desc')
- const [proOverlayReady,setProOverlayReady]=useState(false)
- const [proRows,setProRows]=useState(null)
- const [isPro,setIsPro]=useState(false)
+ const [retryMetrics,setRetryMetrics]=useState(null)
+ const proRows=useMemo(()=>{
+  if(!isPro||!room?.run_id)return null
+  const rows=room.run_id===initialRunId&&initialMetrics?.length?initialMetrics:
+    retryMetrics?.run_id===room.run_id?retryMetrics.rows:null
+  return rows?.length?new Map(rows.map(x=>[Number(x.player_id),x])):null
+ },[isPro,room?.run_id,initialRunId,initialMetrics,retryMetrics])
+ const proOverlayReady=Boolean(proRows)
  const [teamCount,setTeamCount]=useState(4)
  const [mode,setMode]=useState('snake')
  const [opponentMode,setOpponentMode]=useState('friends')
@@ -81,7 +86,7 @@ export default function DraftRoom({initialRoom='',initialInvite=''}) {
  const [club,setClub]=useState('ALL')
  const [selected,setSelected]=useState(null)
  const openRoom=roomId=>{
-  setId(roomId);setRoom(null);setLeagueActive(false);setPool([]);setProRows(null);setProOverlayReady(false);setLobby(null);setSelected(null)
+  setId(roomId);setRoom(null);setLeagueActive(false);setPool([]);setRetryMetrics(null);setLobby(null);setSelected(null)
   window.history.pushState({},'','/draft?room='+encodeURIComponent(roomId))
  }
  const call=useCallback(async(name,args)=>{
@@ -148,27 +153,20 @@ export default function DraftRoom({initialRoom='',initialInvite=''}) {
   return()=>{active=false;clearInterval(timer)}
  },[id,room?.status,call,refresh])
  useEffect(()=>{
-  if(!id||!room?.run_id)return
+  if(!id||!room?.run_id||!isPro||proOverlayReady)return
   let live=true
-  setIsPro(false);setProOverlayReady(false);setProRows(null)
   const load=async()=>{
    try{
-    const resp=await fetch('/api/access',{cache:'no-store'})
-    if(!resp.ok)return
-    const access=await resp.json()
-    if(!live||access.plan!=='pro')return
-    const overlayResponse=await fetch('/api/pro-player-overlay?run_id='+encodeURIComponent(room.run_id),{cache:'no-store'})
+    const overlayResponse=await fetch('/api/pro-player-overlay?scope=draft&run_id='+encodeURIComponent(room.run_id),{cache:'no-store'})
     if(!overlayResponse.ok)return
     const overlay=await overlayResponse.json()
     if(!live||overlay.run_id!==room.run_id||!Array.isArray(overlay.rows))return
-    const extra=new Map(overlay.rows.map(x=>[Number(x.player_id),x]))
-    setProRows(extra)
-    setIsPro(true);setProOverlayReady(true)
+    setRetryMetrics(overlay)
    }catch{/* Keep public sorting choices when protected analytics are unavailable. */}
   }
   void load()
   return()=>{live=false}
- },[id,room?.run_id])
+ },[id,room?.run_id,isPro,proOverlayReady])
  useEffect(()=>{
   if(!id||room?.draft_kind!=='classic'||Number(room?.rules_version||1)<2||room?.status!=='drafting')return
   let active=true,working=false

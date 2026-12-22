@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import DraftRoom from '@/components/DraftRoom'
-import {getAuthState} from '@/lib/data'
+import {getAuthState,getCurrentRun,getProOverlayForRun} from '@/lib/data'
 
 export const metadata={title:'Canlı Draft Odası'}
 export const dynamic='force-dynamic'
@@ -18,6 +18,10 @@ export default async function DraftPage({searchParams}){
       </div>
     </div>
   </section>
-  return <DraftRoom initialRoom={typeof params?.room==='string'?params.room:''}
+  const isPro=auth.plan==='pro'
+  const run=isPro?await getCurrentRun():null
+  const rows=run?.id?await getProOverlayForRun(run.id).catch(()=>[]):[]
+  const initialMetrics=rows.map(({player_id,p90,six_plus_probability})=>({player_id,p90,six_plus_probability}))
+  return <DraftRoom isPro={isPro} initialRunId={run?.id||null} initialMetrics={initialMetrics} initialRoom={typeof params?.room==='string'?params.room:''}
     initialInvite={typeof params?.join==='string'?params.join:''}/>
 }

@@ -3,8 +3,8 @@ import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {createClient} from '@/lib/supabase/client'
 
-export default function NavAccountControls(){
-  const [state,setState]=useState({loaded:false,signedIn:false})
+export default function NavAccountControls({initialSignedIn=false}){
+  const [state,setState]=useState({loaded:true,signedIn:initialSignedIn})
   const [signingOut,setSigningOut]=useState(false)
 
   useEffect(()=>{

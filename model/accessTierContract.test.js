@@ -54,7 +54,7 @@ assert.match(proLockdown,/scout_replay_players/)
 // empty P90 / 6+ overlay, and the client must rebind to the current run.
 const proMetricsRoute=read('app/api/pro-player-overlay/route.js')
 assert.match(proMetricsRoute,/auth\.plan!=='pro'/)
-assert.match(proMetricsRoute,/const run=await getForecastRun\(\)/)
+assert.match(proMetricsRoute,/getCurrentRun\(\):await getForecastRun\(\)/)
 assert.match(proMetricsRoute,/requestedRun&&requestedRun!==run\.id/)
 assert.match(proMetricsRoute,/MODEL_CHANGED/)
 assert.match(proMetricsRoute,/status:409/)
@@ -76,3 +76,7 @@ assert.ok(playersTable.includes('disabled={proMetricsPending}'),'Mobile private 
 
 
 console.log('access tier contract ok')
+
+assert.doesNotMatch(read('components/DraftRoom.js'),/fetch\('\/api\/access'/)
+assert.match(read('components/Nav.js'),/await getRequestIdentity\(\)/)
+assert.match(read('app/draft/page.js'),/initialMetrics=\{initialMetrics\}/)

@@ -25,10 +25,10 @@ function navigateMobileDocument(event,href){
 }
 
 
-export function DesktopNavLinks({ primary, analysis }){
+export function DesktopNavLinks({ primary, analysis, initialAdmin=false }){
   const path=usePathname()
   const [open,setOpen]=useState(false)
-  const [adminEmailValue,setAdminEmailValue]=useState(null)
+  const [adminEmailValue,setAdminEmailValue]=useState(initialAdmin?adminEmail:null)
   const wrapRef=useRef(null)
   useEffect(()=>{const supabase=createClient();let alive=true;supabase.auth.getSession().then(({data})=>{if(alive)setAdminEmailValue(data?.session?.user?.email||null)});const {data}=supabase.auth.onAuthStateChange((_event,session)=>{if(alive)setAdminEmailValue(session?.user?.email||null)});return()=>{alive=false;data.subscription.unsubscribe()}},[])
 
@@ -98,8 +98,8 @@ function MenuRow({ href,label,onClick,active=false }){
   </Link>
 }
 
-export function MobileMenu({ primary, analysis }){
-  const [auth,setAuth]=useState({loaded:false,signedIn:false,email:null})
+export function MobileMenu({ primary, analysis, initialSignedIn=false, initialAdmin=false }){
+  const [auth,setAuth]=useState({loaded:true,signedIn:initialSignedIn,email:initialAdmin?adminEmail:null})
   const [signingOut,setSigningOut]=useState(false)
   const path=usePathname()
   const [open,setOpen]=useState(false)
