@@ -1,4 +1,5 @@
 'use server'
+import {getAuthState} from '@/lib/data'
 import {createClient} from '@/lib/supabase/server'
 import {redirect} from 'next/navigation'
 import {headers} from 'next/headers'
@@ -66,6 +67,9 @@ export async function login(_prevState,formData){
     ?await signInDummyAccount(supabase,normalized,password)
     :await supabase.auth.signInWithPassword({email:identifier,password})
   if(error)return {ok:false,error:authErrorCode(error)}
+  // Warm the existing short-lived, user-scoped cache after cookies are set.
+  // A transient subscription lookup failure must not undo a successful login.
+  try{await getAuthState()}catch(error){reportServerError('login:plan',error)}
   return {ok:true,error:null}
 }
 
