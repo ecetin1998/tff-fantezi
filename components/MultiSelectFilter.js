@@ -24,6 +24,9 @@ export default function MultiSelectFilter({
 
   useEffect(()=>{
     if(!open)return
+    if(window.matchMedia('(hover: hover) and (pointer: fine)').matches){
+      ref.current?.querySelector('.multi-filter-search')?.focus({preventScroll:true})
+    }
     const onPointerDown=e=>{
       if(ref.current&&!ref.current.contains(e.target))setOpen(false)
     }
@@ -60,7 +63,7 @@ export default function MultiSelectFilter({
         {selected.length?<button type="button" className="multi-filter-reset" onClick={()=>onChange([])}>Temizle</button>:null}
       </div>
       {searchable&&options.length>7?<input
-        className="multi-filter-search" type="search" autoFocus
+        className="multi-filter-search" type="search"
         placeholder="Listede ara..." aria-label="Filtre seçeneklerinde ara"
         value={search} onChange={e=>setSearch(e.target.value)}/>:null}
       <div className="multi-filter-options">
