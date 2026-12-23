@@ -131,6 +131,11 @@ export default async function Squad({searchParams}){
     {sp?.saved?<div className="alert">Kadro, ilk 11, yedek sırası ve kaptan kaydedildi.</div>:null}
     {sp?.error?<div className="alert error">{sp.error}</div>:null}
 
+    {auth.plan==='pro'?<section className="card" style={{marginBottom:14,padding:16,display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+      <div><span className="eyebrow">SEZON STRATEJİSİ</span><h2 style={{margin:'5px 0'}}>Menajer Kartı Planlayıcısı</h2><p className="muted" style={{margin:0}}>Kalan kart haklarına göre en iyi haftaları seç.</p></div>
+      <Link className="secondary" prefetch={false} href="/squad/menajer-kartlari">Sezon planını aç →</Link>
+    </section>:null}
+
     <SquadBuilder players={players} initialState={initialState} recommendedState={recommendedState}
       initialManagerCard={initialManagerCard} recommendedRunId={recommendedMeta?.run_id||null} poolRunId={run?.id||null}
       plan={auth.plan} gameweek={run?.gameweek} deadlineAt={gameweekRow?.deadline_at||null} locked={locked}
