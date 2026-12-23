@@ -2,34 +2,35 @@
 
 import {useEffect,useMemo,useState} from 'react'
 import {MANAGER_CARD_MAP} from '@/lib/managerCards'
-import {CARD_IDS,CARD_MIN_GAIN,buildPlannerModel,normalizeRights,optimizeCardCalendar,projectPlannerWeek} from '@/lib/seasonCardPlanner.mjs'
+import {CARD_IDS,CARD_MIN_GAIN,CARD_PLANNER_FIRST_WEEK,CARD_PLANNER_LAST_WEEK,buildPlannerModel,cardPlannerStartWeek,restorePlannerRights,optimizeCardCalendar,projectPlannerWeek} from '@/lib/seasonCardPlanner.mjs'
 import styles from './SeasonCardPlanner.module.css'
 
 const fmt=(value,digits=1)=>Number(value).toLocaleString('tr-TR',{minimumFractionDigits:digits,maximumFractionDigits:digits})
-const defaults=(phase,week)=>normalizeRights(null,phase===2&&week<=18?2:0)
-const phases=week=>week<=17?[1,2]:[2]
-const inPhase=(row,phase)=>phase===1?row.week<=17:row.week>=18
 
 export default function SeasonCardPlanner({inputs,storageKey}){
   const model=useMemo(()=>buildPlannerModel(inputs),[inputs])
   const current=Number(inputs.run.gameweek)
   const kickoff=inputs.currentMatches.map(m=>Date.parse(m.kickoff_at)).filter(Number.isFinite).sort((a,b)=>a-b)[0]
-  const [startWeek,setStartWeek]=useState(current)
+  const [startWeek,setStartWeek]=useState(Math.max(CARD_PLANNER_FIRST_WEEK,current))
   const [rows,setRows]=useState([])
   const [rights,setRights]=useState(null)
   const [savedWeek,setSavedWeek]=useState(null)
   const [storageStatus,setStorageStatus]=useState('')
   const [error,setError]=useState(false)
-  const [phase,setPhase]=useState(2)
+  const [legacyRights,setLegacyRights]=useState(false)
   useEffect(()=>{
-    const start=Number.isFinite(kickoff)&&Date.now()>=kickoff-3600000?current+1:current
+    const start=cardPlannerStartWeek(current,kickoff)
     setStartWeek(start)
     try{
       const stored=JSON.parse(localStorage.getItem(storageKey)||'null')
-      setRights(Object.fromEntries(phases(start).map(p=>[p,normalizeRights(stored?.rights?.[p],p===2&&start<=18?2:0)])))
-      setSavedWeek(stored?.week??null)
+      const restored=restorePlannerRights(stored,start)
+      setRights(restored.rights)
+      setSavedWeek(restored.savedWeek)
+      setLegacyRights(restored.legacy)
     }catch{
-      setRights(Object.fromEntries(phases(start).map(p=>[p,defaults(p,start)])))
+      setRights(restorePlannerRights(null,start).rights)
+      setSavedWeek(null)
+      setLegacyRights(false)
     }
   },[storageKey,current,kickoff])
   useEffect(()=>{
@@ -40,30 +41,32 @@ export default function SeasonCardPlanner({inputs,storageKey}){
     setRows([]);setError(false)
     const tick=()=>{
       if(cancelled)return
-      if(week>34)return
+      if(week>CARD_PLANNER_LAST_WEEK)return
       try{output.push(projectPlannerWeek(model,week));setRows([...output]);week++;timer=setTimeout(tick,0)}
       catch{setError(true)}
     }
     timer=setTimeout(tick,0)
     return ()=>{cancelled=true;clearTimeout(timer)}
   },[model,startWeek])
-  const complete=rows.length===Math.max(0,35-startWeek)&&!error
-  const selectedRights=rights?.[phase]||defaults(phase,startWeek)
-  const shown=useMemo(()=>rows.filter(r=>inPhase(r,phase)),[rows,phase])
-  const plan=useMemo(()=>complete?optimizeCardCalendar(shown,selectedRights):null,[complete,shown,selectedRights])
+  const remainingWeeks=Math.max(0,CARD_PLANNER_LAST_WEEK-startWeek+1)
+  const complete=rows.length===remainingWeeks&&!error
+  const selectedRights=rights||restorePlannerRights(null,startWeek).rights
+  const plan=useMemo(()=>complete?optimizeCardCalendar(rows,selectedRights):null,[complete,rows,selectedRights])
   const change=(card,value)=>{
-    const next={...rights,[phase]:{...selectedRights,[card]:value}}
-    setRights(next);setSavedWeek(startWeek)
-    try{localStorage.setItem(storageKey,JSON.stringify({week:startWeek,rights:next}));setStorageStatus('Hakların bu cihazda kaydedildi.')}
+    const next={...selectedRights,[card]:value}
+    setRights(next);setSavedWeek(startWeek);setLegacyRights(false)
+    try{localStorage.setItem(storageKey,JSON.stringify({version:2,week:startWeek,rights:next}));setStorageStatus('Hakların bu cihazda kaydedildi.')}
     catch{setStorageStatus('Bu cihazda kaydedilemedi; değişiklik yalnızca bu oturumda geçerli.')}
   }
   if(!model)return <section className={`card ${styles.section}`}><h2>Plan hazırlanamadı</h2><p className="muted">Fikstür, takım xG/xGA veya tamamlanmış maç verileri eksik. Eksik haftalara tahmin uydurulmuyor.</p></section>
-  if(startWeek>34)return <section className={`card ${styles.section}`}><h2>Sezon tamamlandı.</h2></section>
+  if(startWeek>CARD_PLANNER_LAST_WEEK)return <section className={`card ${styles.section}`}><h2>Sezon tamamlandı.</h2></section>
   return <div className={styles.planner}>
     <section className={`card ${styles.section}`}>
       <div className={styles.heading}><div><span className="eyebrow">HAK YÖNETİMİ</span><h2>Kalan kart haklarım</h2></div>
-        <div className={styles.tabs}>{phases(startWeek).map(p=><button key={p} type="button" aria-pressed={phase===p} onClick={()=>setPhase(p)}>{p}. devre</button>)}</div></div>
-      <p className="muted">Her devrede her kart en fazla 2 kez kullanılabilir. İlk devreden kalan haklar ikinci devreye aktarılmaz. Bu giriş kartı etkinleştirmez; yalnızca analiz içindir.</p>
+        <span className={styles.period}>MH{CARD_PLANNER_FIRST_WEEK}–{CARD_PLANNER_LAST_WEEK}</span></div>
+      <p className="muted">Oyunda yeni kart hakları MH17'de başlar. Bu 18 haftalık dönemde her kartın en fazla 2 kullanım hakkı vardır. Bu giriş kartı etkinleştirmez; yalnızca analiz içindir.</p>
+      {legacyRights?<p className={styles.notice}>Önceki ekrandaki 2. devre hakların aktarıldı. Kalan haklarını kontrol et.</p>:null}
+      {savedWeek==null&&startWeek>CARD_PLANNER_FIRST_WEEK?<p className={styles.notice}>Henüz kayıtlı kart hakkın yok. Gerçek kalan haklarını gir.</p>:null}
       {savedWeek!=null&&savedWeek!==startWeek?<p className={styles.notice}>Son giriş MH{savedWeek}. Kart kullandıysan bu hafta kalan haklarını güncelle.</p>:null}
       <div className={styles.rights}>{CARD_IDS.map(card=><div key={card} className={styles.right}>
         <div className={styles.rightType}><span>{MANAGER_CARD_MAP[card].label}</span><small>{selectedRights[card]} hak kaldı</small></div><div className={styles.segment} role="group" aria-label={MANAGER_CARD_MAP[card].label+' kalan hak'}>{[0,1,2].map(value=><button type="button" key={value} disabled={!rights} aria-pressed={selectedRights[card]===value} onClick={()=>change(card,value)}>{value}</button>)}</div>
@@ -71,16 +74,16 @@ export default function SeasonCardPlanner({inputs,storageKey}){
       <p className="muted" role="status">{storageStatus||'Haklar bu cihazda ve hesabına özel saklanır. Haftalık kullanımını kendin güncelle.'}</p>
     </section>
     <section className={`card ${styles.section}`} aria-busy={!complete&&!error}>
-      <div className={styles.heading}><div><span className="eyebrow">KART TAKVİMİ</span><h2>{phase===1?'İlk':'İkinci'} devre planı</h2></div>{plan?<strong className={styles.total}>+{fmt(plan.score)} xFP</strong>:null}</div>
+      <div className={styles.heading}><div><span className="eyebrow">KART TAKVİMİ</span><h2>MH{startWeek}–{CARD_PLANNER_LAST_WEEK} kart planı</h2></div>{plan?<strong className={styles.total}>+{fmt(plan.score)} xFP</strong>:null}</div>
       <p className="muted">MH{current} koşusu • {model.finishedWeeks} tamamlanmış maç haftası • Fikstür ve mevcut fiyatlar değiştikçe yeniden hesaplanır.</p>
-      {!complete?<p role="status">{error?'Plan hesaplanırken bir sorun oluştu. Sayfayı yenile.':`Kalan haftalar hesaplanıyor… ${rows.length}/${35-startWeek}`}</p>:null}
+      {!complete?<p role="status">{error?'Plan hesaplanırken bir sorun oluştu. Sayfayı yenile.':`Kalan haftalar hesaplanıyor… ${rows.length}/${remainingWeeks}`}</p>:null}
       {plan?<><div className={styles.stats} aria-label="Plan özeti">
         <div className={styles.stat}><span>Önerilen kart</span><b>{plan.choices.filter(x=>x.card).length}</b></div>
         <div className={styles.stat}><span>Boş hafta</span><b>{plan.choices.filter(x=>!x.card).length}</b></div>
         <div className={styles.stat}><span>Rezerv hak</span><b>{Object.values(plan.remaining).reduce((a,b)=>a+b,0)}</b></div>
       </div>
       <div className={styles.calendarHead} aria-hidden="true"><span>Hafta</span><span>Kart önerisi</span><span>Ek xFP</span><span/></div>
-        <div className={styles.calendar}>{shown.map(row=>{
+        <div className={styles.calendar}>{rows.map(row=>{
           const chosen=plan.choices.find(x=>x.week===row.week)
           const choice=chosen?.card?row.options?.[chosen.card]:null
           return <details key={row.week} className={styles.week}>

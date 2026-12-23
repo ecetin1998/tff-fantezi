@@ -52,3 +52,26 @@ test('no fabricated data with missing xG or no finalized scores',()=>{
   assert.equal(buildPlannerModel({run:{gameweek:17},teams:[],teamStats:[],history:[]}),null)
   assert.deepEqual(projectPlannerWeek(null,24),{week:24,source:'missing',options:null})
 })
+
+test('game allotment starts at MH17; a single 18-week calendar includes MH17 and MH34',async()=>{
+  const {CARD_PLANNER_FIRST_WEEK,CARD_PLANNER_LAST_WEEK,cardPlannerStartWeek}=await import('../lib/seasonCardPlanner.mjs')
+  assert.equal(CARD_PLANNER_FIRST_WEEK,17);assert.equal(CARD_PLANNER_LAST_WEEK,34)
+  assert.equal(cardPlannerStartWeek(17,2_000_000_000,1_000_000_000),17)
+  assert.equal(cardPlannerStartWeek(17,2_000_000_000,2_000_000_000),18)
+  assert.equal(cardPlannerStartWeek(34,2_000_000_000,2_000_000_000),35)
+  const rows=Array.from({length:18},(_,i)=>mk(i+17,[i===0?15:i===17?14:1,0,0,0,0]))
+  const plan=optimizeCardCalendar(rows,{triple_captain:2})
+  assert.equal(plan.choices.length,18)
+  assert.deepEqual(plan.choices.filter(x=>x.card).map(x=>x.week),[17,34])
+  assert.equal(plan.remaining.triple_captain,0)
+})
+
+test('legacy split storage retains second-period rights; current flat storage survives weekly rollovers',async()=>{
+  const {restorePlannerRights}=await import('../lib/seasonCardPlanner.mjs')
+  const legacy=restorePlannerRights({week:17,rights:{1:normalizeRights(null,0),2:{triple_captain:1,quad_captain:2,bench_boost:0,attack:2,unlimited_budget:1}}},17)
+  assert.equal(legacy.legacy,true);assert.equal(legacy.rights.triple_captain,1);assert.equal(legacy.rights.bench_boost,0)
+  const restored=restorePlannerRights({version:2,week:17,rights:legacy.rights},18)
+  assert.deepEqual(restored.rights,legacy.rights);assert.equal(restored.savedWeek,17);assert.equal(restored.legacy,false)
+  assert.equal(restorePlannerRights(null,17).rights.triple_captain,2)
+  assert.equal(restorePlannerRights(null,20).rights.triple_captain,0)
+})
