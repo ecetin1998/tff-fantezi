@@ -1,0 +1,28 @@
+.planner{display:grid;gap:16px;min-width:0}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.heading h2{margin:4px 0}
+.tabs,.right div{display:flex;gap:5px;flex-wrap:wrap}
+.tabs button,.right button{min-height:44px;min-width:44px;border:1px solid #c8dce6;border-radius:10px;background:#fff;color:#234260;font:inherit;font-size:16px;font-weight:750;cursor:pointer}
+.tabs button{padding:8px 13px}
+.tabs button[aria-pressed=true],.right button[aria-pressed=true]{background:#008fdf;color:#fff;border-color:#008fdf}
+.tabs button:focus-visible,.right button:focus-visible, .week summary:focus-visible{outline:3px solid #ff6a32;outline-offset:2px}
+.rights{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));margin:14px 0}
+.right{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#f4f9fc;border:1px solid #d8e5ed;border-radius:12px;min-width:0}
+.right span{font-weight:750;overflow-wrap:anywhere}
+.notice{padding:10px;border-radius:10px;background:#fff5df;color:#68420b;font-weight:600}
+.total{font-size:clamp(20px,4vw,28px);color:#0877ae;white-space:nowrap}
+.calendar{display:grid;gap:8px;margin-top:12px}
+.week{border:1px solid #d7e4ed;border-radius:12px;background:#f8fbfd;min-width:0}
+.week summary{display:grid;grid-template-columns:minmax(66px,.7fr) minmax(105px,2fr) auto;align-items:center;gap:8px;min-height:64px;padding:12px;cursor:pointer;list-style:none}
+.week summary::-webkit-details-marker{display:none}
+.week summary>span:first-child{display:grid;gap:3px}
+.week summary small{font-size:11px;color:#60778d;overflow-wrap:anywhere}
+.week summary strong{color:#0877ae;white-space:nowrap}
+.pick,.empty{font-size:14px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.empty{color:#60778d;font-weight:600}
+.expanded{padding:0 12px 12px}
+.options{display:grid;gap:6px}
+.option{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;border-top:1px solid #d7e4ed;padding:9px 0;min-width:0}
+.option small{grid-column:1/-1;color:#60778d;overflow-wrap:anywhere}
+.option b{color:#0877ae}
+@media(max-width:430px){.rights{grid-template-columns:1fr}.right{padding:8px}.week summary{padding:10px;gap:6px}.pick,.empty{font-size:13px}}
