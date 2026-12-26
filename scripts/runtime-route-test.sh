@@ -119,4 +119,34 @@ grep -Eiq '^x-robots-tag:.*noindex' "$private_headers"
 ! grep -q 'SADECE ADMİNPRO' "$private_body" || { echo "Private league content leaked" >&2; exit 1; }
 rm -f "$private_headers" "$private_body"
 
+# Check the raw head without running client JavaScript.
+python3 - "$BASE_URL" <<'PY'
+from html.parser import HTMLParser
+from urllib.request import Request, urlopen
+import sys
+
+base = sys.argv[1]
+class Icons(HTMLParser):
+    inside = False
+    def handle_starttag(self, tag, attrs):
+        if tag == 'head':
+            self.inside = True
+        data = dict(attrs)
+        if self.inside and tag == 'link' and data.get('rel') in ('icon','apple-touch-icon'):
+            icons.append((data['rel'], data['href']))
+    def handle_endtag(self, tag):
+        if tag == 'head':
+            self.inside = False
+
+icons = []
+ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'
+with urlopen(Request(base+'/',headers={'User-Agent':ua}), timeout=30) as page:
+    Icons().feed(page.read().decode())
+for rel, path in [('icon','/flr-v3.svg'), ('icon','/flr-v2-32.png'), ('icon','/flr-v2-192.png'), ('apple-touch-icon','/flr-v2-apple.png')]:
+    assert (rel,path) in icons, icons
+    with urlopen(base+path, timeout=10) as image:
+        assert image.headers.get_content_type() == ('image/svg+xml' if path.endswith('.svg') else 'image/png'), path
+print('Initial iPhone HTML head and FLR icon MIME checks passed')
+PY
+
 echo "ROUTE RUNTIME PASS"

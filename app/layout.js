@@ -16,13 +16,6 @@ export const metadata={
   manifest:'/manifest.webmanifest',
   applicationName:'Fantezi Lig Rehberi',
   appleWebApp:{title:'FL Rehberi',capable:false},
-  icons:{
-    icon:[
-      {url:'/flr-v2-32.png',sizes:'32x32',type:'image/png'},
-      {url:'/flr-v2-192.png',sizes:'192x192',type:'image/png'},
-    ],
-    apple:[{url:'/flr-v2-apple.png',sizes:'180x180',type:'image/png'}],
-  },
   metadataBase:new URL(siteUrl),
   title:{default:'Fantezi Lig Rehberi',template:'%s | Fantezi Lig Rehberi'},
   description:'Fantezi Lig için haftalık kadro önerisi, kaptan adayları, oyuncu xFP tahminleri, maç olasılıkları ve sakatlık-ceza takibi.',
@@ -50,4 +43,11 @@ const siteJsonLd={
     {'@type':'Organization','@id':siteUrl+'/#organization',name:'Fantezi Lig Rehberi',url:siteUrl,logo:siteUrl+'/flr-512.png'},
   ],
 }
-export default function RootLayout({children}){return <html lang="tr" className={cssScopes}><body className={cssScopes}><JsonLd data={siteJsonLd}/><Nav/><main>{children}</main><footer><span>Fantezi Lig Rehberi • bağımsız analiz platformu</span><a href="/sss">SSS & Rehber</a><span>Resmî TFF ürünü değildir. Bahis, kumar veya şans oyunlarıyla bağlantılı değildir; yalnızca fantezi futbol ve istatistiksel analiz amaçlıdır.</span></footer></body></html>}
+export default function RootLayout({children}){return <html lang="tr" className={cssScopes}>
+  <head>
+    <link rel="icon" type="image/png" sizes="32x32" href="/flr-v2-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/flr-v2-192.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/flr-v3.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/flr-v2-apple.png" />
+  </head>
+  <body className={cssScopes}><JsonLd data={siteJsonLd}/><Nav/><main>{children}</main><footer><span>Fantezi Lig Rehberi • bağımsız analiz platformu</span><a href="/sss">SSS & Rehber</a><span>Resmî TFF ürünü değildir. Bahis, kumar veya şans oyunlarıyla bağlantılı değildir; yalnızca fantezi futbol ve istatistiksel analiz amaçlıdır.</span></footer></body></html>}
