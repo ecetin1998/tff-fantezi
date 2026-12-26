@@ -16,7 +16,13 @@ export const metadata={
   manifest:'/manifest.webmanifest',
   applicationName:'Fantezi Lig Rehberi',
   appleWebApp:{title:'FL Rehberi',capable:false},
-  icons:{apple:[{url:'/apple-touch-icon.png',sizes:'180x180',type:'image/png'}]},
+  icons:{
+    icon:[
+      {url:'/flr-v2-32.png',sizes:'32x32',type:'image/png'},
+      {url:'/flr-v2-192.png',sizes:'192x192',type:'image/png'},
+    ],
+    apple:[{url:'/flr-v2-apple.png',sizes:'180x180',type:'image/png'}],
+  },
   metadataBase:new URL(siteUrl),
   title:{default:'Fantezi Lig Rehberi',template:'%s | Fantezi Lig Rehberi'},
   description:'Fantezi Lig için haftalık kadro önerisi, kaptan adayları, oyuncu xFP tahminleri, maç olasılıkları ve sakatlık-ceza takibi.',
