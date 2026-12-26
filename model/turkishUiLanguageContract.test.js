@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(p,'utf8')
 const uiFiles=[
   'app/layout.js',
-  'app/opengraph-image.js',
+  'public/manifest.webmanifest',
   'app/page.js',
   'app/players/page.js',
   'app/players/[id]/page.js',
@@ -28,6 +28,8 @@ const uiFiles=[
   'components/TeamsExplorer.js',
   'components/LoginForm.js',
 ]
+assert.ok(fs.existsSync('public/flr-card-v1.jpg'))
+assert.match(read('app/layout.js'),/Fantezi Lig Rehberi — Veriyi oku\. Kararı sen ver\./)
 const ui=uiFiles.map(read).join('\n')
 
 for(const forbidden of [
