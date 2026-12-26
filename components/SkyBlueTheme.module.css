@@ -78,7 +78,7 @@
 
 /* PRIMARY BRAND: Sky Blue header + white typography + vermilion PRO button. */
 .scope :global(.topbar){
-  background:rgba(0,153,255,.95);
+  background:#0064ff;
   border-bottom:1px solid rgba(255,255,255,.28);
   box-shadow:0 8px 24px rgba(0,107,195,.14);
   backdrop-filter:blur(18px) saturate(1.2);
@@ -1323,3 +1323,10 @@
 .scope :global(.model-calibration-disclaimer){font-size:11px;line-height:1.55;color:#61798f;margin:13px 0 0}
 @media(max-width:920px){.scope :global(.model-calibration-grid){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:530px){.scope :global(.model-match-calibration){padding:15px}.scope :global(.model-calibration-grid){grid-template-columns:minmax(0,1fr)}.scope :global(.model-calibration-grid)>div{padding:12px}.scope :global(.model-calibration-grid)>div>div strong{font-size:17px}}
+
+.scope :global(.topbar) :global(.pro-btn){
+  background:#fff;
+  color:#0051d6;
+  border-color:#fff;
+}
+.scope :global(.topbar) :global(.pro-btn):hover{background:#e8f6ff;color:#003baf}

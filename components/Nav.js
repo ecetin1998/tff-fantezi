@@ -14,10 +14,10 @@ export default async function Nav(){
   const admin=signedIn&&identity.claimsData.claims.email==='dummy.pro.20261001@example.com'
   return <>
     <header className="topbar">
-      <Link href="/" className="brand">
-        <span className="brand-mark">FR</span>
-        <span className="brand-copy"><b>Fantezi Lig Rehberi</b><small>Süper Lig analiz merkezi</small></span>
-        <span className="beta">DENEME</span>
+      <Link href="/" className="brand" aria-label="Fantezi Lig Rehberi">
+        <svg aria-hidden="true" viewBox="0 0 240 96" width="96" height="39" style={{width:'clamp(64px, 19vw, 96px)',maxWidth:'100%',height:'auto'}}>
+          <path fill="#fff" fillRule="evenodd" d="M2 92 37 18 103 10 94 29 53 34 48 45 84 40 75 59 39 64 28 88ZM79 81 112 9 139 6 116 56 153 51 143 72ZM149 71 180 2 214 0C250-2 240 33 215 41L235 60 202 64 187 46 177 68ZM195 29 206 28C216 27 221 16 211 17L200 18Z"/><path fill="#ff303b" d="M90 94 234 67 220 88Z"/>
+        </svg>
       </Link>
       <DesktopNavLinks initialAdmin={admin} primary={primary} analysis={analysis}/>
       <div className="nav-actions">

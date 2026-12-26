@@ -7,7 +7,7 @@ import {playerLabel} from '@/lib/playerPresentation'
 // Do not cache a timestamp-dependent freshness badge in ISR/KV.
 export const dynamic='force-dynamic'
 export const metadata={
-  title:{absolute:'Fantezi Lig Rehberi — Fantezi Lig Kadro Önerisi, Kaptan ve Oyuncu Analizi'},
+  title:{absolute:'Fantezi Lig Rehberi'},
   description:'Fantezi Lig için her maç haftası güncellenen kadro önerisi, kaptan adayları, oyuncu xFP tahminleri, maç olasılıkları ve sakatlık-ceza listesi.',
   alternates:{canonical:'/'},
 }
