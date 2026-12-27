@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   dispatch:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[resume-mh17-candidate]')
     env:
       REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
     runs-on: ubuntu-latest
