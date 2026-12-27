@@ -70,8 +70,8 @@ export default async function Home(){
           : <>Haftanın tahminleri<br/><span>Veriyi oku. Kararı sen ver.</span></>}</h1>
         <div className="home-intro-actions" aria-label="Hızlı erişim">
           <Link href="/squad" className="cta home-cta-btn home-cta-primary">{mySquad?.hasSquad?'Kadromu aç':'Kadromu kur'} →</Link>
-          <Link href="/players" className="secondary home-cta-btn home-cta-outline">Oyuncular</Link>
-          <Link href="/matches" className="secondary home-cta-btn home-cta-outline">Maçlar</Link>
+          <Link href="/players" className="secondary home-cta-btn home-cta-outline">Oyuncuları incele</Link>
+          <Link href="/matches" className="secondary home-cta-btn home-cta-outline">Maç modeline git</Link>
         </div>
         <div className="home-hero-mini">
           <div><b>{playerCount}</b><span>aktif oyuncu</span></div>

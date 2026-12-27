@@ -182,7 +182,7 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
           <div className="mobile-player-top">
             <div className="mobile-card-badges"><span className="weekly-rank">#{offset+i+1}</span><span className={'pos '+p.position}>{posLabel(p.position)}</span></div>
             <div className="mobile-player-name"><b>{playerLabel(p)}</b><span>{playerFixtureMeta(p)}</span>{fixtureBadge(p.projection)?<small className="player-meta-badges"><em>{fixtureBadge(p.projection)}</em></small>:null}</div>
-            <div className="mobile-xfp"><strong>{num(p.projection?.xfp)}</strong><small>xFP</small><em>{num(p.price,1)} M{isPro?` · ${num(p.total_points,0)} puan`:''}</em></div>
+            <div className="mobile-xfp"><strong>{num(p.projection?.xfp)}</strong><small>xFP</small><em>{num(p.total_points,0)} toplam puan · {num(p.price,1)}m</em></div>
           </div>
           {playerNote(p)?<div className="mobile-fixture"><em>{playerNote(p)}</em></div>:null}
           <div className="mobile-player-metrics">

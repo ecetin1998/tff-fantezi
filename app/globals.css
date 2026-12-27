@@ -198,7 +198,7 @@ html[lang] main :is(.my-squad-pitch,.roster-pitch,.fantasy-pitch) {
 html[lang] main .squad-control-strip .squad-control-stat {min-width:0;background:#f4f7fc;border-radius:12px}
 @media(max-width:600px){
   html[lang] main .home-intro-hero .home-intro-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  html[lang] main .home-intro-hero .home-intro-actions>a.home-cta-btn {width:100%;padding:9px 5px}
+  html[lang] main .home-intro-hero .home-intro-actions>a.home-cta-btn {width:100%;padding:9px 5px;white-space:normal;font-size:13px}
   html[lang] main .home-intro-actions .home-cta-primary {grid-column:1/-1}
   html[lang] main .mobile-player-card .mobile-xfp {max-width:83px}
   html[lang] main .mobile-player-card .mobile-player-name :is(b,span) {white-space:normal}
