@@ -1,8 +1,14 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+
+const MenuContext=createContext(null)
+export function NavigationProvider({children}){
+  const state=useState(false)
+  return <MenuContext.Provider value={state}>{children}</MenuContext.Provider>
+}
 
 const adminOnlyPaths=new Set(['/backtest','/model-health'])
 const adminEmail='dummy.pro.20261001@example.com'
@@ -51,7 +57,7 @@ export function DesktopNavLinks({ primary, analysis, initialAdmin=false }){
 
   return <nav className="desktop-nav">
     {primary.map(([href,label])=>
-      <Link className={matches(path,href)?'nav-active':''} key={href} href={href}>{label}</Link>
+      <Link className={matches(path,href)?'nav-active':''} key={href} href={href}>{({'/':'Ana sayfa','/players':'Oyuncular','/points':'Puanlar','/matches':'Maçlar','/squads':'Öneriler'})[href]||label}</Link>
     )}
     <div className="desktop-more" ref={wrapRef}>
       <button
@@ -60,7 +66,7 @@ export function DesktopNavLinks({ primary, analysis, initialAdmin=false }){
         aria-expanded={open}
         onClick={()=>setOpen(v=>!v)}
       >
-        Detaylı Analizler <span className={open?'chevron up':'chevron'}>⌄</span>
+        Diğer <span className={open?'chevron up':'chevron'}>⌄</span>
       </button>
       {open?<div className="desktop-more-panel">
         {visibleAnalysis(analysis,adminEmailValue).map(([href,label])=>
@@ -102,7 +108,7 @@ export function MobileMenu({ primary, analysis, initialSignedIn=false, initialAd
   const [auth,setAuth]=useState({loaded:true,signedIn:initialSignedIn,email:initialAdmin?adminEmail:null})
   const [signingOut,setSigningOut]=useState(false)
   const path=usePathname()
-  const [open,setOpen]=useState(false)
+  const [open,setOpen]=useContext(MenuContext)
   const wrapRef=useRef(null)
 
   useEffect(()=>setOpen(false),[path])
@@ -119,7 +125,7 @@ export function MobileMenu({ primary, analysis, initialSignedIn=false, initialAd
 
   useEffect(()=>{
     const onPointer=e=>{
-      if(open && wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false)
+      if(open && wrapRef.current && !wrapRef.current.contains(e.target) && !e.target.closest?.(".more-tab")) setOpen(false)
     }
     const onKey=e=>{ if(e.key==='Escape') setOpen(false) }
     document.addEventListener('pointerdown',onPointer)
@@ -157,14 +163,17 @@ export function MobileMenu({ primary, analysis, initialSignedIn=false, initialAd
       <span/><span/><span/>
     </button>
 
-    {open?<div className="mobile-menu-panel compact-mobile-menu-panel">
+    {open?<div id="flr-menu" className="mobile-menu-panel compact-mobile-menu-panel">
+      <strong className="flr-section">Hızlı erişim</strong>
       {primary.map(([href,label])=>
         <MenuRow onClick={close} active={matches(path,href)} key={href} href={href} label={label}/>
       )}
       <MenuRow onClick={close} active={matches(path,'/squad')} href="/squad" label="Benim Kadrom"/>
+      <strong className="flr-section">Analiz ve araçlar</strong>
       {visibleAnalysis(analysis,auth.email).map(([href,label])=>
         <MenuRow onClick={close} active={matches(path,href)} key={href} href={href} label={label} prefetch={false}/>
       )}
+      <strong className="flr-section">Hesap</strong>
       <MenuRow onClick={close} href="/pricing" label="Gelişmiş Üyelik"/>
       {auth.loaded&&auth.signedIn?<MenuRow onClick={close} active={matches(path,'/profile')} href="/profile" label="Profilim"/>:null}
       {!auth.loaded?null:auth.signedIn
@@ -185,12 +194,17 @@ function BottomNavIcon({ name }){
 
 export function MobileBottomNav({ items }){
   const path=usePathname()
+  const [open,setOpen]=useContext(MenuContext)
   return <nav className="mobile-bottom-nav" aria-label="Mobil ana navigasyon">
     {items.map(([href,icon,label])=>
-      <Link prefetch={false} onClick={(event)=>navigateMobileDocument(event,href)} className={matches(path,href)?'active':''} href={href} key={href}>
+      <Link prefetch={false} onClick={(event)=>navigateMobileDocument(event,href)} aria-current={matches(path,href)?'page':undefined} className={matches(path,href)?'active':''} href={href} key={href}>
         <span className="bottom-nav-icon"><BottomNavIcon name={icon}/></span>
         <b>{label}</b>
       </Link>
     )}
+    <button type="button" className="more-tab" aria-expanded={open} aria-controls={open?'flr-menu':undefined} onClick={()=>setOpen(v=>!v)}>
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg>
+      <b>Diğer</b>
+    </button>
   </nav>
 }
