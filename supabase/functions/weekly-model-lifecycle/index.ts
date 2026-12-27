@@ -1191,7 +1191,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     const recent=(weeklyMomentumRows.get(id)||[]).map((r:any)=>trustedMinute(r)).filter((v:any)=>v!=null)
     const role=clamp(.01,.95,recent.reduce((a:number,v:number)=>a+v,0)/(90*Math.max(3,recent.length)))
     const keeper=p.position==="GK"
-    const seed={...identity,gameweek:gw,availability:1,role_probability:role,bench_weight:Math.max(.04,role),
+    const seed={...identity,created_at:new Date().toISOString(),gameweek:gw,availability:1,role_probability:role,bench_weight:Math.max(.04,role),
       durations:keeper?[90]:[60,75,90],duration_weights:keeper?[1]:[.2,.4,.4],rates,
       data_confidence:"Düşük",has_individual_prior:false,sub_role:p.primary_role||null,role_side:p.role_side||null,
       source_note:"tff-roster-position-prior-v1"}
