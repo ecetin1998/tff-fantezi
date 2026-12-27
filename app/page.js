@@ -62,15 +62,16 @@ export default async function Home(){
     <section className="home-intro-layout">
       <div className="card home-intro-hero">
         <div className="home-hero-kicker">
-          <span className="eyebrow">SÜPER LİG FANTEZİ ANALİZ PLATFORMU</span>
-          <span className="home-live-pill">MH{run?.gameweek||'—'}{run?.is_preview?' ön tahmini':''} • {simulationLabel} simülasyon</span>
+          <span className="eyebrow">{mySquad?.hasSquad?'İlk 11 + kaptan':'Süper Lig'}</span>
+          <span className="home-live-pill">MH{run?.gameweek||'—'}{run?.is_preview?' ön tahmini':''}</span>
         </div>
-        <h1>Fantezi Lig Rehberi<br/><span>Veriyi oku, kararı sen ver.</span></h1>
-        <p>Oyuncu rolü, dakika ihtimali, maç modeli ve puan dağılımını tek bir karar ekranında birleştiriyoruz. Tek bir “doğru kadro” yerine, nedenini görebildiğin daha güçlü seçimler yap.</p>
+        <h1>{mySquad?.hasSquad
+          ? <>Beklenen puan<br/><span>{Number(mySquad.xiXfp||0).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})} xFP</span></>
+          : <>Haftanın tahminleri<br/><span>Veriyi oku. Kararı sen ver.</span></>}</h1>
         <div className="home-intro-actions" aria-label="Hızlı erişim">
-          <Link href="/players" className="cta home-cta-btn home-cta-primary">Oyuncuları incele</Link>
-          <Link href="/squad" className="secondary home-cta-btn home-cta-outline">Kadromu kur</Link>
-          <Link href="/matches" className="secondary home-cta-btn home-cta-outline">Maç modeline git</Link>
+          <Link href="/squad" className="cta home-cta-btn home-cta-primary">{mySquad?.hasSquad?'Kadromu aç':'Kadromu kur'} →</Link>
+          <Link href="/players" className="secondary home-cta-btn home-cta-outline">Oyuncular</Link>
+          <Link href="/matches" className="secondary home-cta-btn home-cta-outline">Maçlar</Link>
         </div>
         <div className="home-hero-mini">
           <div><b>{playerCount}</b><span>aktif oyuncu</span></div>
@@ -106,8 +107,8 @@ export default async function Home(){
     {mySquad?<section className="card home-decision-center" aria-labelledby="home-decision-title">
       <div className="home-decision-head">
         <div className="home-decision-heading">
-          <span className="eyebrow">MH{run?.gameweek||'—'} • KİŞİSEL KARAR MERKEZİ</span>
-          <h2 id="home-decision-title">Kadronun özeti</h2>
+          <span className="eyebrow">MH{run?.gameweek||'—'} • KADROM</span>
+          <h2 id="home-decision-title">Haftalık kontroller</h2>
         </div>
         <Link href="/squad" className="home-decision-link">Kadroyu aç <span aria-hidden="true">→</span></Link>
       </div>

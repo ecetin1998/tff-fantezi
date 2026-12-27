@@ -142,3 +142,67 @@ button,input,select,textarea{font:inherit}
     }
   }
 }
+
+/* FLR hybrid: preserve semantic status and club colours. */
+html:root[lang="tr"] {
+  --sky:#165bf0; --sky-deep:#1046c1; --sky-text:#124ebd; --sky-soft:#eff5ff;
+  --paper:#f4f7fc; --cloud:#fff; --bg:#f4f7fc; --ink:#102142;
+  --steel:#536781; --border-sky:#dce5f1; --line:#dce5f1;
+}
+html[lang] body {background:#f4f7fc;color:var(--ink)}
+html[lang] body .topbar {background:#fff;border-bottom:1px solid var(--line);box-shadow:none}
+html[lang] main .card:not(.home-intro-hero) {
+  border-radius:16px;box-shadow:0 3px 14px #172e5508;
+}
+html[lang] main .home-shell .home-intro-hero {
+  background:linear-gradient(120deg,#103fb3,#165bf0);border:none;
+  border-radius:18px;box-shadow:none;min-height:0;padding:clamp(20px,3vw,36px);
+}
+html[lang] main .home-intro-hero h1 {font-size:clamp(26px,3vw,40px);line-height:1.15;margin:18px 0}
+html[lang] main .home-intro-hero h1 span {color:white;letter-spacing:-.03em}
+html[lang] main .home-intro-hero .home-intro-actions {
+  display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;
+}
+html[lang] main .home-intro-hero .home-intro-actions>a.home-cta-btn {
+  width:auto;min-width:0;min-height:44px;padding:10px 14px;
+  background:#113fa9;color:white;border:1px solid #ffffff78;box-shadow:none;border-radius:11px;
+}
+html[lang] main .home-intro-hero .home-intro-actions>a.home-cta-primary,
+html[lang] main .home-intro-hero .home-intro-actions>a.home-cta-btn:hover {
+  background:white;color:#1046c1;
+}
+html[lang] main .home-intro-hero .home-hero-mini {margin-top:18px;gap:8px}
+html[lang] main .desktop-player-table tbody tr:hover {background:#eef5ff}
+html[lang] main .player-card-list .mobile-player-card {padding:12px 14px;min-width:0}
+html[lang] main .mobile-player-card .mobile-player-top {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;
+}
+html[lang] main .mobile-player-card .mobile-player-name {min-width:0;overflow-wrap:anywhere}
+html[lang] main .mobile-player-card .mobile-xfp {
+  background:#e5f7f0;border:0;padding:6px 9px;border-radius:10px;max-width:108px;
+}
+html[lang] main .mobile-player-card .mobile-xfp :is(strong,small,em) {
+  color:#086449;white-space:normal;overflow-wrap:anywhere;
+}
+html[lang] main .mobile-player-card .mobile-player-metrics {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:10px;
+}
+html[lang] main .mobile-player-card .mobile-player-metrics>div {
+  padding:6px 1px;min-width:0;text-align:center;background:#f4f7fc;border:0;border-radius:7px;
+}
+html[lang] main .mobile-player-metrics span {font-size:11px}
+html[lang] main :is(.my-squad-pitch,.roster-pitch,.fantasy-pitch) {
+  background:repeating-linear-gradient(#117857 0 44px,#128360 44px 88px);
+  border-radius:16px;border-color:#10664e;
+}
+html[lang] main .squad-control-strip .squad-control-stat {min-width:0;background:#f4f7fc;border-radius:12px}
+@media(max-width:600px){
+  html[lang] main .home-intro-hero .home-intro-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[lang] main .home-intro-hero .home-intro-actions>a.home-cta-btn {width:100%;padding:9px 5px}
+  html[lang] main .home-intro-actions .home-cta-primary {grid-column:1/-1}
+  html[lang] main .mobile-player-card .mobile-xfp {max-width:83px}
+  html[lang] main .mobile-player-card .mobile-player-name :is(b,span) {white-space:normal}
+}
+@media(max-width:359px){
+  html[lang] main .mobile-player-card .mobile-player-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

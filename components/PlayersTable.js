@@ -149,7 +149,7 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
     {isPro&&!overlayReady&&!overlayError?<div className="table-summary" role="status" aria-live="polite">Gelişmiş P90 ve 6+ puan verileri yükleniyor...</div>:null}
     {isPro&&overlayError?<div className="alert error" role="alert">Gelişmiş P90 ve 6+ istatistikleri yüklenemedi.{overlayRequestId?' Hata kodu: '+overlayRequestId:''} <button type="button" onClick={()=>setOverlayRetry(n=>n+1)}>Yeniden dene</button></div>:null}
     <div className="projection-legend">
-      Karar metrikleri: <b>İlk 11</b> + <b>xDakika</b> oynama ihtimalini, <b>xFP</b> ortalama beklentiyi, <b>Tipik puan</b> en sık üç sonucun ağırlıklı ortalamasının en yakın tam sayıya yuvarlanmış hâlidir.
+      Karar metrikleri: <b>İlk 11</b> + <b>xDk</b> oynama ihtimalini, <b>xFP</b> ortalama beklentiyi, <b>Tipik</b> en sık üç sonucun ağırlıklı ortalamasının en yakın tam sayıya yuvarlanmış hâlidir.
       {isPro?<span> <b>P25/P90</b>, <b>6+</b>, <b>xG</b> ve <b>xA</b> Gelişmiş üyelik dağılım/üretim katmanlarıdır.</span>:<span> Puan dağılımı, 6+ ihtimali ve xG/xA detayları Gelişmiş üyelikte açılır.</span>}
     </div>
     {!isVisitor&&!isPro?<AccessGate
@@ -182,7 +182,7 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
           <div className="mobile-player-top">
             <div className="mobile-card-badges"><span className="weekly-rank">#{offset+i+1}</span><span className={'pos '+p.position}>{posLabel(p.position)}</span></div>
             <div className="mobile-player-name"><b>{playerLabel(p)}</b><span>{playerFixtureMeta(p)}</span>{fixtureBadge(p.projection)?<small className="player-meta-badges"><em>{fixtureBadge(p.projection)}</em></small>:null}</div>
-            <div className="mobile-xfp"><strong>{num(p.projection?.xfp)}</strong><small>xFP</small><em>{num(p.total_points,0)} toplam puan · {num(p.price,1)}m</em></div>
+            <div className="mobile-xfp"><strong>{num(p.projection?.xfp)}</strong><small>xFP</small><em>{num(p.price,1)} M{isPro?` · ${num(p.total_points,0)} puan`:''}</em></div>
           </div>
           {playerNote(p)?<div className="mobile-fixture"><em>{playerNote(p)}</em></div>:null}
           <div className="mobile-player-metrics">
