@@ -937,8 +937,13 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
       throw new Error("PRE_KICKOFF_BACKTEST_SNAPSHOT_REQUIRED")
   }
 
+  // A failed intraday preparation can leave metadata without corresponding inputs.
+  const liveKey=String(current.notes||"").split("•").map(x=>x.trim()).find(k=>k.startsWith("intraday-mh"+gw+"-"))
+  const liveMeta=sb.from("scout_replay_input_meta").select("*").eq("gameweek",gw)
+  if(liveKey)liveMeta.eq("benchmark_version",liveKey)
+  else liveMeta.not("benchmark_version","ilike","intraday-%")
   const [latestMetaQ,stableMetaQ,availabilityQ,rolesQ,goalConfigQ,playersUpdatedQ,currentProjectionQ,officialQ,playersQ,teamFixturesQ,attackSourceQ,tacticalQ,teamHistoryQ,recentAttackQ,disciplinaryQ,verifiedWindowQ]=await Promise.all([
-    sb.from("scout_replay_input_meta").select("*").eq("gameweek",gw)
+    liveMeta
       .lt("created_at",new Date(kickoff).toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle(),
     sb.from("scout_replay_input_meta").select("benchmark_version").eq("gameweek",gw)
       .lt("created_at",new Date(kickoff).toISOString()).not("benchmark_version","ilike","intraday-%")
