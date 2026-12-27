@@ -1485,7 +1485,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
       core_xfp:0,x_bonus:0,xfp:0,p25:0,p75:0,p90:0,six_plus_probability:0,value_score:0,
       data_confidence:previous.data_confidence||x.data_confidence||"medium",role_note:null,expected_goals:0,expected_assists:0,
       mc_standard_error:0,availability_source:"intraday-refresh",availability_probability:n(x.availability,1),
-      top25_score:null,top25_rank:null,top25_model_version:null,confidence:previous.confidence||x.data_confidence||"medium"
+      top25_score:null,top25_rank:null,top25_model_version:null,confidence:previous.confidence||({Düşük:"low",Orta:"medium",Yüksek:"high",low:"low",medium:"medium",high:"high"} as Record<string,string>)[x.data_confidence]||"low"
     }
   })
   const availabilityRows=inputRows.map((r:any)=>{const x=avMap.get(Number(r.player_id)) as any;return x?{...x,run_id:runId}:{run_id:runId,player_id:r.player_id,availability_type:"baseline",availability_probability:r.availability,checked_at:latestSourceAt,detail_source_label:"tff_roster_baseline"}})
