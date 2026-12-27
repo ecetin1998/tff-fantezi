@@ -55,6 +55,21 @@ jobs:
       - name: Audit, promote and verify the exact signed MH15 forecast
         run: bash scripts/release-mh15-joint-v3.sh
 
+  mh17_exact_recovery:
+    # Cache endpoint authorizes this workflow's OIDC identity. The exact
+    # recovery script never simulates or resnapshots; it can verify a run
+    # already promoted and perform the standard signed cache refresh.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[resume-mh17-candidate]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact promoted MH17 candidate and refresh public cache
+        run: bash scripts/resume-mh17-495-candidate.sh
+
   lifecycle:
     if: ${{ !(github.event_name == 'push' && contains(github.event.head_commit.message, '[clock-only]') || github.event_name == 'push' && contains(github.event.head_commit.message, '[resume-mh17-candidate]')) && !inputs.release_mh15_joint_v3 && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[release-mh15-joint-v3]')) && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[cache-only]')) }}
     runs-on: ubuntu-latest
