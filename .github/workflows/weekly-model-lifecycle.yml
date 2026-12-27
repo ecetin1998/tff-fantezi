@@ -56,7 +56,7 @@ jobs:
         run: bash scripts/release-mh15-joint-v3.sh
 
   lifecycle:
-    if: ${{ !(github.event_name == 'push' && contains(github.event.head_commit.message, '[clock-only]')) && !inputs.release_mh15_joint_v3 && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[release-mh15-joint-v3]')) && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[cache-only]')) }}
+    if: ${{ !(github.event_name == 'push' && contains(github.event.head_commit.message, '[clock-only]') || github.event_name == 'push' && contains(github.event.head_commit.message, '[resume-mh17-candidate]')) && !inputs.release_mh15_joint_v3 && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[release-mh15-joint-v3]')) && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[cache-only]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -193,7 +193,7 @@ jobs:
             echo "- Geçiş için kaynak onayı: ${ready}"
           } >> "$GITHUB_STEP_SUMMARY"
           if [[ "$ready" != "true" ]]; then
-            echo "::warning title=MH${current_gw} kaynak kapanışı eksik::MH${target_gw} 50K/yayın başlatılmayacak. Skorlar tek başına yeterli değil; 456 doğrulanmış Fantasy puanı ve hafta sonu sezon istatistikleri gerekli. Upstream configured=${{ steps.ingest.outputs.configured }}."
+            echo "::warning title=MH${current_gw} kaynak kapanışı eksik::MH${target_gw} 50K/yayın başlatılmayacak. Skorlar tek başına yeterli değil; güncel aktif kadroyla eşleşen doğrulanmış Fantasy puanı ve hafta sonu sezon istatistikleri gerekli. Upstream configured=${{ steps.ingest.outputs.configured }}."
           fi
 
       - name: Audit current match strengths, NB2 clean sheets and player allocations
@@ -340,7 +340,7 @@ jobs:
             -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}" | jq -er '.value')"
           echo "::add-mask::$OIDC_TOKEN"
-          curl --fail --show-error --silent --max-time 300 --retry 4 --retry-delay 2 --retry-all-errors --retry-max-time 90             -H "Authorization: Bearer $OIDC_TOKEN"             "$FUNCTIONS_URL/run-staging-optimizer?mode=recommended&run=$RUN_ID" | jq .
+          curl --fail-with-body --show-error --silent --max-time 300 --retry 4 --retry-delay 2 --retry-all-errors --retry-max-time 90             -H "Authorization: Bearer $OIDC_TOKEN"             "$FUNCTIONS_URL/run-staging-optimizer?mode=recommended&run=$RUN_ID" | jq .
 
       - name: Optimize current-MH ceiling squad
         if: steps.status.outputs.ready != 'true' && steps.current_refresh.outputs.refresh == 'true'
@@ -355,7 +355,7 @@ jobs:
             -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}" | jq -er '.value')"
           echo "::add-mask::$OIDC_TOKEN"
-          curl --fail --show-error --silent --max-time 300 --retry 4 --retry-delay 2 --retry-all-errors --retry-max-time 90             -H "Authorization: Bearer $OIDC_TOKEN"             "$FUNCTIONS_URL/run-staging-optimizer?mode=alternative&run=$RUN_ID" | jq .
+          curl --fail-with-body --show-error --silent --max-time 300 --retry 4 --retry-delay 2 --retry-all-errors --retry-max-time 90             -H "Authorization: Bearer $OIDC_TOKEN"             "$FUNCTIONS_URL/run-staging-optimizer?mode=alternative&run=$RUN_ID" | jq .
 
       - name: QA current-MH refresh
         if: steps.status.outputs.ready != 'true' && steps.current_refresh.outputs.refresh == 'true'
@@ -554,7 +554,7 @@ jobs:
             -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}" | jq -er '.value')"
           echo "::add-mask::$OIDC_TOKEN"
-          curl --fail --show-error --silent --max-time 300 --retry 4 --retry-delay 2 --retry-all-errors --retry-max-time 90             -H "Authorization: Bearer $OIDC_TOKEN"             "$FUNCTIONS_URL/run-staging-optimizer?mode=recommended&run=$RUN_ID" | jq .
+          curl --fail-with-body --show-error --silent --max-time 300 --retry 4 --retry-delay 2 --retry-all-errors --retry-max-time 90             -H "Authorization: Bearer $OIDC_TOKEN"             "$FUNCTIONS_URL/run-staging-optimizer?mode=recommended&run=$RUN_ID" | jq .
 
       - name: Optimize ceiling squad
         if: steps.status.outputs.ready == 'true'
@@ -570,7 +570,7 @@ jobs:
             -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}" | jq -er '.value')"
           echo "::add-mask::$OIDC_TOKEN"
-          curl --fail --show-error --silent --max-time 300 --retry 4 --retry-delay 2 --retry-all-errors --retry-max-time 90             -H "Authorization: Bearer $OIDC_TOKEN"             "$FUNCTIONS_URL/run-staging-optimizer?mode=alternative&run=$RUN_ID" | jq .
+          curl --fail-with-body --show-error --silent --max-time 300 --retry 4 --retry-delay 2 --retry-all-errors --retry-max-time 90             -H "Authorization: Bearer $OIDC_TOKEN"             "$FUNCTIONS_URL/run-staging-optimizer?mode=alternative&run=$RUN_ID" | jq .
 
       - name: Model QA
         if: steps.status.outputs.ready == 'true'

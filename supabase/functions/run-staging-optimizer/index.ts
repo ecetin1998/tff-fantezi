@@ -64,6 +64,7 @@ async function gateAuthorized(req: Request) {
 
 import solver from "https://esm.sh/javascript-lp-solver@0.4.24";
 import { optimizeBenchForAutosubs } from "../_shared/autosub.ts";
+import { optimizerCoverage } from "./coverage.mjs";
 
 
 function n(v:any){const x=Number(v);return Number.isFinite(x)?x:0}
@@ -177,20 +178,48 @@ Deno.serve(async(req:Request)=>{
       RUN=rr.data.id;
     }
     const [runMeta,rulesRes]=await Promise.all([
-      sb.from("scout_model_runs").select("simulation_count,model_version").eq("id",RUN).single(),
+      sb.from("scout_model_runs").select("gameweek,simulation_count,model_version,notes,status,is_current").eq("id",RUN).single(),
       sb.from("scout_game_rules").select("rules").order("season",{ascending:false}).limit(1).single()
     ]);
     if(runMeta.error)throw runMeta.error;
     if(rulesRes.error)throw rulesRes.error;
     const rules=rulesRes.data?.rules;
     if(!rules)throw new Error("GAME_RULES_MISSING");
-    const {data,error}=await sb.from("scout_player_projections")
-      .select("player_id,xfp,top3_weighted_avg,top3_coverage,top3_outcomes,p90,six_plus_probability,top25_score,xi_probability,appearance_probability,x_minutes,availability_probability,confidence,scout_players!inner(team_id,position,price,active)")
-      .eq("run_id",RUN);
-    if(error)throw error;
-    if((data||[]).length!==456||(data||[]).some((x:any)=>
-      x.top3_weighted_avg===null||x.top3_coverage===null||
-      !Array.isArray(x.top3_outcomes)||x.top3_outcomes.length<1||x.top3_outcomes.length>3))
+    if(runMeta.data.status!=="ready"||Number(runMeta.data.simulation_count)!==50000)
+      throw new Error("OPTIMIZER_REQUIRES_FINALIZED_50K");
+    const page=async(table:string,columns:string,modify:(q:any)=>any)=>{
+      const all:any[]=[];
+      for(let from=0;from<10000;from+=500){
+        const q=await modify(sb.from(table).select(columns)).range(from,from+499);
+        if(q.error)throw q.error;
+        all.push(...(q.data||[]));
+        if((q.data||[]).length<500)return all;
+      }
+      throw new Error("OPTIMIZER_COVERAGE_PAGINATION_LIMIT");
+    };
+    const gw=Number(runMeta.data.gameweek);
+    const notes=String(runMeta.data.notes||"");
+    const key=notes.split(" • ")[0];
+    let benchmark=notes.split(" • ").find(k=>k.startsWith("intraday-mh"+gw+"-")||k.startsWith("weekly-auto-mh"+gw+"-")||k.startsWith("weekly-preview-mh"+gw+"-"));
+    if(!benchmark&&(key.startsWith("weekly-auto:")||key.startsWith("weekly-preview:"))){
+      const meta=await sb.from("scout_replay_input_meta").select("benchmark_version")
+        .eq("gameweek",gw).like("source_note",key+" •%").single();
+      if(meta.error)throw meta.error;
+      benchmark=meta.data.benchmark_version;
+    }
+    if(!benchmark&&RUN==="628301d2-1dc2-4063-902a-d2c0bd7083dc")
+      benchmark="mh15-joint-scoreline-v3-0c217e2d";
+    const [data,active]=await Promise.all([
+      page("scout_player_projections","player_id,xfp,top3_weighted_avg,top3_coverage,top3_outcomes,p90,six_plus_probability,top25_score,xi_probability,appearance_probability,x_minutes,availability_probability,confidence,scout_players!inner(team_id,position,price,active)",q=>q.eq("run_id",RUN).order("player_id")),
+      page("scout_players","id",q=>q.eq("active",true).order("id"))
+    ]);
+    // Newly staged runs must have an immutable replay cohort. For legacy
+    // current runs only, the separately read active-player set is the fallback.
+    if(!benchmark&&!runMeta.data.is_current)throw new Error("OPTIMIZER_REPLAY_COHORT_UNBOUND");
+    const expected=benchmark
+      ?await page("scout_replay_player_inputs","player_id",q=>q.eq("gameweek",gw).eq("benchmark_version",benchmark).order("player_id"))
+      :active.map(x=>({player_id:x.id}));
+    if(!optimizerCoverage(expected.map(x=>x.player_id),data,active.map(x=>x.id)))
       throw new Error("TOP3_50K_COVERAGE_INCOMPLETE");
     const rows=(data||[]).map((x:any)=>({
       player_id:x.player_id,xfp:x.xfp,top3_weighted_avg:x.top3_weighted_avg,top3_coverage:x.top3_coverage,top3_outcomes:x.top3_outcomes,p90:x.p90,six_plus_probability:x.six_plus_probability,top25_score:x.top25_score,xi_probability:x.xi_probability,appearance_probability:x.appearance_probability,x_minutes:x.x_minutes,availability_probability:x.availability_probability,
@@ -255,6 +284,6 @@ Deno.serve(async(req:Request)=>{
       const ir=await sb.from("scout_squad_recommendations").insert(recs[recs.length-1]);if(ir.error)throw ir.error;
       const im=await sb.from("scout_squad_members").insert(members);if(im.error)throw im.error;
     }
-    return Response.json({ok:true,run:RUN,mode,players:rows.length,pool:pool.length,xi:sol.xi,bench:sol.bench,captain:sol.captain,xi_typical_sum:sol.xi.reduce((v:number,id:number)=>v+n(byId.get(id)?.top3_weighted_avg),0),autosub_ev:sol.autosubEv});
+    return Response.json({ok:true,run:RUN,mode,verified_projection_count:data.length,players:rows.length,pool:pool.length,xi:sol.xi,bench:sol.bench,captain:sol.captain,xi_typical_sum:sol.xi.reduce((v:number,id:number)=>v+n(byId.get(id)?.top3_weighted_avg),0),autosub_ev:sol.autosubEv});
   }catch(e:any){return Response.json({error:String(e?.message||e)},{status:500})}
 });

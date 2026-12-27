@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {optimizerCoverage} from '../supabase/functions/run-staging-optimizer/coverage.mjs'
 
 const file=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
 const optimizer=file('supabase/functions/run-staging-optimizer/index.ts')
@@ -17,9 +18,9 @@ test('second XI maximizes exact weighted top-three conditional average, no force
  assert.doesNotMatch(optimizer,/constraints\.aggressiveOverlap/)
  assert.doesNotMatch(optimizer,/v\.aggressiveXfpFloor/)
 })
-test('no pseudo three score scenarios; all 456 projections require real 50K data',()=>{
+test('no pseudo three score scenarios; exact run cohort requires real 50K data',()=>{
  assert.match(optimizer,/TOP3_50K_COVERAGE_INCOMPLETE/)
- assert.match(optimizer,/x\.top3_outcomes\.length<1\|\|x\.top3_outcomes\.length>3/)
+ assert.match(optimizer,/optimizerCoverage\(expected\.map/)
  assert.match(optimizer,/player_id,xfp,top3_weighted_avg,top3_coverage,top3_outcomes/)
 })
 test('rounded display does not round optimizer input, and xFP XI stays unmodified',()=>{
@@ -41,4 +42,18 @@ test('weighted 3-most-frequent score differs from mode and xFP',()=>{
  assert.equal(Math.round(weighted),3)
  assert.equal(top3[0].pts,2)
  assert.notEqual(weighted,6.87)
+})
+
+test('optimizer checks exact 456 and 495 cohorts, rejects missing/substituted/duplicate IDs and incomplete Top-3',()=>{
+ const row=player_id=>({player_id,top3_weighted_avg:3,top3_coverage:.8,top3_outcomes:[{points:2,probability:.4},{points:4,probability:.4}]})
+ for(const count of [456,495]){
+  const ids=Array.from({length:count},(_,i)=>i+1), rows=ids.map(row)
+  assert.equal(optimizerCoverage(ids,rows,ids),true)
+  assert.equal(optimizerCoverage(ids,rows.slice(1),ids),false)
+  assert.equal(optimizerCoverage(ids,[...rows.slice(1),row(count+1)],ids),false)
+  assert.equal(optimizerCoverage(ids,[...rows.slice(1),rows[1]],ids),false)
+  assert.equal(optimizerCoverage(ids,rows,[...ids.slice(1),count+1]),false)
+  assert.equal(optimizerCoverage(ids,[{...rows[0],top3_coverage:null},...rows.slice(1)],ids),false)
+  assert.equal(optimizerCoverage(ids,[{...rows[0],top3_weighted_avg:99},...rows.slice(1)],ids),false)
+ }
 })

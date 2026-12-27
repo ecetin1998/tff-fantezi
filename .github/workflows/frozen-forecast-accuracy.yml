@@ -132,7 +132,7 @@ jobs:
             -H "Content-Type: application/json" \
             --data '{"action":"diagnose_sources"}' \
             "$FUNCTIONS_URL/weekly-model-lifecycle" > source-coverage.json
-          jq -e '.ok == true and .no_writes == true and .data_policy.absent_row == "unknown_not_zero" and .data_policy.auto_tuning_permitted == false and .active_players == 456' source-coverage.json
+          jq -e '.ok == true and .no_writes == true and .data_policy.absent_row == "unknown_not_zero" and .data_policy.auto_tuning_permitted == false and (.active_players > 0) and (.active_players == .totals.players) and (.active_players == ([.by_position[].players] | add))' source-coverage.json
           {
             echo ""
             echo "### Current MH verified source coverage"
