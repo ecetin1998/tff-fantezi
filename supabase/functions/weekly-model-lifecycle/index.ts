@@ -949,7 +949,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
     sb.from("scout_players").select("updated_at").eq("active",true).order("updated_at",{ascending:false}).limit(1).maybeSingle(),
     sb.from("scout_player_projections").select("player_id,opponent_name,venue,confidence,data_confidence,availability_probability").eq("run_id",current.id),
     officialEvidenceQuery(sb),
-    sb.from("scout_players").select("id,team_id,position,primary_role,role_side").eq("active",true),
+    sb.from("scout_players").select("id,full_name,price,team_id,position,primary_role,role_side").eq("active",true).order("id"),
     sb.from("scout_match_predictions").select("*")
       .eq("run_id",current.id).order("kickoff_at",{ascending:true}),
     sb.from("scout_verified_weekly_attack").select("player_id,gameweek,xg,xa,observed_at")
@@ -1169,7 +1169,38 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
 
   const minuteBalanceEvidence=await fetchMinuteBalanceEvidence(sb,gw,new Date(Math.min(Date.now(),kickoff)).toISOString(),teamHistoryQ.data||[])
   const feedback=await loadCurrentForwardFeedback(sb,gw)
-  const inputRows=(inputsQ.data||[]).map((x:any)=>{
+  // Intraday input identity follows the active roster, never yesterday's simulation.
+  const previousInputs=new Map<number,any>((inputsQ.data||[]).map((r:any)=>[Number(r.player_id),r]))
+  const teamProjection=new Map<number,any>()
+  for(const r of inputsQ.data||[]){
+    const previous=projectionMap.get(Number(r.player_id))
+    if(previous?.opponent_name && previous.opponent_name!=="—")teamProjection.set(Number(r.club_id),previous)
+  }
+  const activeInputs=(playersQ.data||[]).map((p:any)=>{
+    const id=Number(p.id),club=Number(p.team_id),prior=previousInputs.get(id)
+    const identity={player_id:id,club_id:club,player_name:p.full_name,position:p.position,price:Number(p.price)}
+    if(!teamProjection.has(club))throw new Error("MISSING_TEAM_FIXTURE_"+club)
+    if(prior && prior.position===p.position && Number(prior.club_id)===club)return {...prior,...identity}
+    const peers=(inputsQ.data||[]).filter((r:any)=>r.position===p.position && officialPlayers.has(Number(r.player_id)))
+    if(!peers.length)throw new Error("NO_POSITION_BASELINE_"+p.position)
+    const rates=Array.from({length:12},(_,k)=>{
+      const values=peers.map((r:any)=>Number(r.rates?.[k])).filter((v:number)=>Number.isFinite(v)&&v>=0).sort((a:number,b:number)=>a-b)
+      return values[Math.floor(values.length/2)]??0
+    })
+    rates.push(-1,-1,1,1,1)
+    const recent=(weeklyMomentumRows.get(id)||[]).map((r:any)=>trustedMinute(r)).filter((v:any)=>v!=null)
+    const role=clamp(.01,.95,recent.reduce((a:number,v:number)=>a+v,0)/(90*Math.max(3,recent.length)))
+    const keeper=p.position==="GK"
+    const seed={...identity,gameweek:gw,availability:1,role_probability:role,bench_weight:Math.max(.04,role),
+      durations:keeper?[90]:[60,75,90],duration_weights:keeper?[1]:[.2,.4,.4],rates,
+      data_confidence:"Düşük",has_individual_prior:false,sub_role:p.primary_role||null,role_side:p.role_side||null,
+      source_note:"tff-roster-position-prior-v1"}
+    stableInputsMap.set(id,seed)
+    stableRoleMap.set(id,role)
+    return seed
+  })
+  if(activeInputs.length!==officialPlayers.size || teamProjection.size!==18)throw new Error("ACTIVE_ROSTER_INCOMPLETE")
+  const inputRows=activeInputs.map((x:any)=>{
     const av=avMap.get(Number(x.player_id))
     const availability=clamp(0,1,n(av?.availability_probability,x.availability))
     // Feedback guard: role_probability is a conditional lineup-selection weight, not the simulated XI result.
@@ -1341,7 +1372,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
       effective_xa_per90:rates[3],
       durations:adjusted.applied?adjusted.durations:durationProfile.durations,
       duration_weights:adjusted.applied?adjusted.duration_weights:durationProfile.duration_weights,
-      source_note:`intraday refresh from ${sourceBenchmark}; role baseline ${stableRoleBenchmark}; source ${latestSourceAt}`+attackNote
+      source_note:`intraday refresh from ${sourceBenchmark}; role baseline ${stableRoleBenchmark}; source ${latestSourceAt}`+attackNote+(String(x.source_note||"").includes("tff-roster-position-prior-v1")?" • tff-roster-position-prior-v1":"")
         +` • ${MINUTE_BALANCE_POLICY} ${minuteBalance.reason} • starter-duration-source-gated-v2 ${durationProfile.reason} • starter-duration-long-window-v3 • starter-duration-single-short-shrink-v4 • sustained-starter-policy-v1 • verified-xi-ban-return-v2`
         +(regularStarter.applied||String(stableInput.source_note||"").includes("season-starter-reliability-v1")?` • season-starter-reliability-v1 +${regularStarter.delta.toFixed(4)}`:"")
         +(sustainedStarter.applied||sustainedPreviouslyApplied?` • sustained-starter-continuity-v1 +${sustainedStarter.delta.toFixed(4)}`:"")
@@ -1442,7 +1473,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
   if(runInsert.error)throw runInsert.error
 
   const projectionRows=inputRows.map((x:any)=>{
-    const previous=projectionMap.get(Number(x.player_id))||{}
+    const previous={...(projectionMap.get(Number(x.player_id))||{}),opponent_name:teamProjection.get(Number(x.club_id)).opponent_name,venue:teamProjection.get(Number(x.club_id)).venue}
     return {
       run_id:runId,player_id:Number(x.player_id),opponent_name:previous.opponent_name||"—",venue:previous.venue||"HOME",
       xi_probability:0,appearance_probability:0,over60_probability:0,x_minutes:0,
@@ -1452,10 +1483,11 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
       top25_score:null,top25_rank:null,top25_model_version:null,confidence:previous.confidence||x.data_confidence||"medium"
     }
   })
-  const availabilityRows=(availabilityQ.data||[]).map((x:any)=>{const {run_id:_,...rest}=x;return {...rest,run_id:runId}})
+  const availabilityRows=inputRows.map((r:any)=>{const x=avMap.get(Number(r.player_id)) as any;return x?{...x,run_id:runId}:{run_id:runId,player_id:r.player_id,availability_type:"baseline",availability_probability:r.availability,checked_at:latestSourceAt,detail_source_label:"tff_roster_baseline"}})
   const teamByPlayer=new Map((inputRows||[]).map((x:any)=>[Number(x.player_id),Number(x.club_id)]))
   const refreshedInputs=new Map(inputRows.map((x:any)=>[Number(x.player_id),x]))
-  const roleBase=(rolesQ.data||[]).map((x:any)=>{
+  const roleBase=inputRows.map((r:any)=>{
+    const x:any=roleMap.get(Number(r.player_id))||{player_id:r.player_id,x_minutes:0,availability_probability:r.availability}
     const {run_id:_,...rest}=x
     const av=avMap.get(Number(x.player_id))
     const input=refreshedInputs.get(Number(x.player_id)) as any
