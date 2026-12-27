@@ -75,7 +75,7 @@ export function recalibrateAnchoredMatchForm({
   return {homeLambda,awayLambda,applied:true,version:"v2",home,away}
 }
 export function auditMatchAllocation({
-  gameweek,fixtures=[],matchInputs=[],playerInputs=[],roleShares=[]
+  gameweek,fixtures=[],matchInputs=[],playerInputs=[],roleShares=[],expectedIds=null
 }={}){
   const failures=[],warnings=[]
   if(fixtures.length!==9||matchInputs.length!==9)failures.push("MATCH_COUNT_NOT_9")
@@ -94,7 +94,10 @@ export function auditMatchAllocation({
       failures.push("INVALID_MATCH_LAMBDA_OR_ID")
   }
   if(teams.size!==18)failures.push("TEAM_COVERAGE_INCOMPLETE")
-  if(playerInputs.length!==456)failures.push("PLAYER_COVERAGE_NOT_456")
+  const unique=new Set(playerInputs.map(p=>Number(p.player_id)))
+  if(unique.size!==playerInputs.length || (expectedIds
+    ? expectedIds.size===0 || expectedIds.size!==unique.size || [...expectedIds].some(id=>!unique.has(id))
+    : playerInputs.length!==456))failures.push(expectedIds?"PLAYER_ROSTER_MISMATCH":"PLAYER_COVERAGE_NOT_456")
   const players=new Map(playerInputs.map(x=>[Number(x.player_id),x]))
   for(const p of playerInputs){
     if(!["GK","DEF","MID","FWD"].includes(String(p.position)))failures.push("INVALID_FANTASY_POSITION")

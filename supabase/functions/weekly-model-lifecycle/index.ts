@@ -708,7 +708,7 @@ async function prepare(sb:any,current:any,status:any,body:any={}){
 
   const preparationQA=auditMatchAllocation({
     gameweek:target,fixtures:fixturesQ.data||[],matchInputs,
-    playerInputs:inputRows,roleShares:roleRows
+    expectedIds:new Set((playersQ.data||[]).map((p:any)=>Number(p.id))),playerInputs:inputRows,roleShares:roleRows
   })
   if(!preparationQA.pass)throw new Error("TEAM_PLAYER_PREP_QA_FAILED: "+preparationQA.failures.join(","))
   const keeperShotQ=await sb.from("scout_team_tactical_profiles")
@@ -1486,8 +1486,8 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
   const availabilityRows=inputRows.map((r:any)=>{const x=avMap.get(Number(r.player_id)) as any;return x?{...x,run_id:runId}:{run_id:runId,player_id:r.player_id,availability_type:"baseline",availability_probability:r.availability,checked_at:latestSourceAt,detail_source_label:"tff_roster_baseline"}})
   const teamByPlayer=new Map((inputRows||[]).map((x:any)=>[Number(x.player_id),Number(x.club_id)]))
   const refreshedInputs=new Map(inputRows.map((x:any)=>[Number(x.player_id),x]))
-  const roleBase=inputRows.map((r:any)=>{
-    const x:any=roleMap.get(Number(r.player_id))||{player_id:r.player_id,x_minutes:0,availability_probability:r.availability}
+  rolesQ.data=inputRows.map((r:any)=>roleMap.get(Number(r.player_id))||{player_id:r.player_id,x_minutes:0,availability_probability:r.availability})
+  const roleBase=(rolesQ.data||[]).map((x:any)=>{
     const {run_id:_,...rest}=x
     const av=avMap.get(Number(x.player_id))
     const input=refreshedInputs.get(Number(x.player_id)) as any
@@ -1540,7 +1540,7 @@ async function prepareCurrentRefresh(sb:any,current:any,body:any={}){
 
   const intradayQA=auditMatchAllocation({
     gameweek:gw,fixtures:teamFixturesQ.data||[],matchInputs,
-    playerInputs:inputRows,roleShares:roleRows
+    expectedIds:new Set((playersQ.data||[]).map((p:any)=>Number(p.id))),playerInputs:inputRows,roleShares:roleRows
   })
   if(!intradayQA.pass)throw new Error("INTRADAY_TEAM_PLAYER_QA_FAILED: "+intradayQA.failures.join(","))
   for(const [table,rows] of [
@@ -1767,7 +1767,10 @@ Deno.serve(async(req:Request)=>{
           error:"SUSTAINED_STARTER_POLICY_SOURCE_PROVENANCE_MISSING",
           run_id:runId,gameweek:gw,benchmark,no_writes:true},{status:409})
       }
-      const prep=auditMatchAllocation({
+      const roster=run.is_current===true ? null : await sb.from("scout_players").select("id").eq("active",true)
+      if(roster?.error)throw roster.error
+      const expectedIds=roster ? new Set((roster.data||[]).map((p:any)=>Number(p.id))) : new Set((projections.data||[]).map((p:any)=>Number(p.player_id)))
+      const prep=auditMatchAllocation({expectedIds,
         gameweek:gw,fixtures:fixtures.data||[],matchInputs:matches.data||[],
         playerInputs:players.data||[],roleShares:shares.data||[]
       })
