@@ -31,7 +31,7 @@ const independentlyUnused=(e,a,fixture)=>{
   observed!==null&&kickoff!==null&&observed>kickoff&&
   a?.is_final===true&&finite(a.minutes)&&num(a.minutes)===0&&
   finite(a.points)&&num(a.points)===0&&
-  (kind==="fresh_closed_actual"||/^mh\d+_owner_approved_independent_score_events$/.test(kind));
+  (["tff_official_2026_27","fresh_closed_actual"].includes(kind)||/^mh\d+_owner_approved_independent_score_events$/.test(kind));
 };
 function stat(){return {xiN:0,xiLoss:0,sourceXI:0,stateN:0,stateLoss:0,starterState:0,subState:0,
   unusedState:0,unverifiedUnused:0,unmatchedActual:0,exAnteN:0,exAnteMinAbs:0,

@@ -36,7 +36,7 @@ export function sustainedStarterContinuity({
     const row=byWeek.get(week)
     const imported=timestamp(row?.created_at),observed=timestamp(row?.source_updated_at)
     const kind=String(row?.source_kind||"")
-    const independent=kind==="fresh_closed_actual"||
+    const independent=["tff_official_2026_27","fresh_closed_actual"].includes(kind)||
       kind==="independently_calculated_source_events"||
       /^mh\d+_owner_approved_independent_score_events$/.test(kind)
     if(!row||!independent||row.is_final!==true||trustedMinute(row)===null||

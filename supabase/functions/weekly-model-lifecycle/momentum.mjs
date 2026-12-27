@@ -12,7 +12,7 @@ export const trustedMinute=(row)=>{
   const minutes=Number(row.minutes)
   if(!Number.isFinite(minutes)||minutes<0||minutes>130)return null
   const kind=String(row.source_kind||"")
-  if(minutes===0&&kind!=="fresh_closed_actual")return null
+  if(minutes===0&&!["tff_official_2026_27","fresh_closed_actual"].includes(kind))return null
   return minutes
 }
 

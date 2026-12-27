@@ -23,6 +23,7 @@ export const MH13_INDEPENDENT_SOURCES = Object.freeze([
 
 export function acceptedFinalSource(gameweek, sourceKind) {
   if (sourceKind === "scout_highlightly_calculated_v1") return Number.isInteger(Number(gameweek)) && Number(gameweek)>=16 && Number(gameweek)<=34;
+  if (sourceKind === "tff_official_2026_27") return Number.isInteger(Number(gameweek)) && Number(gameweek)>=1 && Number(gameweek)<=34;
   if (sourceKind === "fresh_closed_actual") return true;
   return ([8, 9].includes(Number(gameweek)) && sourceKind === MH8_INDEPENDENT_SOURCE)
     || (Number(gameweek) === 10 && sourceKind === MH10_INDEPENDENT_SOURCE)
@@ -48,7 +49,7 @@ export function validFinalWeeklyPlayerRow(gameweek, row) {
       !Number.isInteger(p) || !Number.isInteger(b) || !Number.isInteger(bonusNum) ||
       bonusNum < 0 || bonusNum > 3 || p!==b+bonusNum)
     return false;
-  if (row.source_kind === "scout_highlightly_calculated_v1")
+  if (row.source_kind === "tff_official_2026_27" || row.source_kind === "scout_highlightly_calculated_v1")
     return Number.isInteger(mins) && mins<=90 && (mins>0 || (p===0 && b===0 && bonusNum===0));
   // MH13 uses eight completed box scores plus TFF-reconciled fixture 317900
   // and independently reconciled omitted roster entries. These are NOT official

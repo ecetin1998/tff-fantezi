@@ -46,7 +46,7 @@ export function verifyForwardHistory({weeks=[],fixtures=[],forecasts=[],actuals=
     group.n++;
     group.m+=num(x.minutes);
     group.p+=num(x.points);
-    group.official=group.official&&x.source_kind==="fresh_closed_actual";
+    group.official=group.official&&["tff_official_2026_27","fresh_closed_actual"].includes(x.source_kind);
     outcomes.set(key,group);
   }
   const data=new Map(targets.map(gw=>[gw,{n:0,base:0,trial:0}]));

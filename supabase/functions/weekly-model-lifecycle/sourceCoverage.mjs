@@ -80,7 +80,7 @@ export function sourceCoverageReport({gameweek,cutoffAt,players=[],weekly=[],
       const hasValid=actual.length&&actual.every(r=>finite(r.minutes)&&finite(r.points));
       const totalMinutes=hasValid?actual.reduce((s,r)=>s+n(r.minutes),0):null;
       const actualZero=hasValid&&totalMinutes===0&&
-        actual.every(r=>r.source_kind==="fresh_closed_actual"&&n(r.points)===0);
+        actual.every(r=>["tff_official_2026_27","fresh_closed_actual"].includes(r.source_kind)&&n(r.points)===0);
       const inferredZero=hasValid&&totalMinutes===0&&!actualZero;
       const played=hasValid&&totalMinutes>0;
       if(week===gw-1){

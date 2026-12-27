@@ -41,6 +41,14 @@ async function authorized(req:Request){
   if(!auth.startsWith("Bearer "))return false
   try{return await verifyGithubOidc(auth.slice(7))}catch{return false}
 }
+async function officialCoverage(sb:any,gw:number,rows:any[]){
+  if(!rows.some(r=>r.source_kind==="tff_official_2026_27"))return null
+  const {data,error}=await sb.rpc("scout_tff_week_audit",{g:gw})
+  if(error)throw error
+  const valid=data?.official===true && data.records===rows.length && data.played===rows.filter(r=>Number(r.minutes)>0).length && data.played>=198 && data.minutes>0
+  // Official scoring is complete. Secondary event data may be sparse and stays unknown.
+  return {...data,valid,eligible:valid && data.covered>=0.98*data.played && data.uncovered_minutes<=0.01*data.minutes}
+}
 async function verifiedActions(sb:any,gw:number,rows:any[]){
   if(gw<16||gw>34||!rows.length||!rows.every(w=>w.is_final && w.source_kind==="scout_highlightly_calculated_v1" && w.minutes!=null && Number(w.minutes)>=0 && (Number(w.minutes)>0 || Number(w.points)===0)))return false
   const played=rows.filter(w=>Number(w.minutes)>0)
@@ -205,7 +213,8 @@ Deno.serve(async(req:Request)=>{
         target_fixtures:(targetQ.data||[]).length,
         target_teams:targetTeams.size
       }
-      const currentEvidence=await verifiedActions(sb,gw,weeklyQ.data||[])
+      const official=await officialCoverage(sb,gw,weeklyQ.data||[])
+      const currentEvidence=official?.eligible ?? await verifiedActions(sb,gw,weeklyQ.data||[])
       const coverageIssues=[
         activeStats.length!==activeIds.size?"player_stats":null,
         (tstatsQ.data||[]).length!==18?"team_stats":null,
@@ -254,15 +263,16 @@ Deno.serve(async(req:Request)=>{
       const markers=new Map((statsQ.data||[]).map((x:any)=>[Number(x.player_id),Number(x.advanced_through_gameweek||0)]))
       const remaining=[...participantIds].filter((id:number)=>(markers.get(id)||0)<observedGw)
       // Historical exception checks the original observations, excluding synthetic DNP rows.
-      const evidence=await verifiedActions(sb,observedGw,allWeeklyQ.data||[])
-      const pass=acceptedLag || remaining.length===0 || evidence
+      const official=await officialCoverage(sb,observedGw,allWeeklyQ.data||[])
+      const evidence=official ? official.valid && official.covered===official.played : await verifiedActions(sb,observedGw,allWeeklyQ.data||[])
+      const pass=official ? official.eligible : acceptedLag || remaining.length===0 || evidence
       return Response.json({
         ok:pass,pass,current_gameweek:gw,observed_gameweek:observedGw,
-        verified_weekly_actions:evidence,played_players:participantIds.size,advanced_current:participantIds.size-remaining.length,
+        official_coverage:official,verified_weekly_actions:evidence,played_players:participantIds.size,advanced_current:participantIds.size-remaining.length,
         stale_played_players:remaining.length,stale_player_ids:remaining.slice(0,30),
         approved_independent_advanced_lag:acceptedLag,
         advanced_data_through_gameweek:remaining.length?Math.min(...(statsQ.data||[]).map((s:any)=>Number(s.advanced_through_gameweek||0))):observedGw,
-        note:evidence && remaining.length ? "All played actions verified. Missing seasonal xG/xA remains unknown." : acceptedLag && observedGw===15
+        note:official ? "Official scoring audited; see official_coverage for missing secondary data. No imputation." : evidence && remaining.length ? "All played actions verified. Missing seasonal xG/xA remains unknown." : acceptedLag && observedGw===15
           ? "Owner-approved MH15→MH16 exception: all participants covered by weekly actions; incomplete season xG/xA separately tracked"
           : acceptedLag
             ? `MH${observedGw} owner-approved independent actuals; xG/xA stale for some players (markers preserved)`

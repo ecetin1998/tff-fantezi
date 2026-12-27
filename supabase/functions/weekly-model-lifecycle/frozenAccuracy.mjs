@@ -138,7 +138,7 @@ export function frozenAccuracyReport({weeks=[],players=[],positions=[],weeklyPos
       actual!==null&&Math.abs(raw.reduce((sum,e)=>sum+e.minutes,0)-actual)<.05&&
       Math.abs(raw.reduce((sum,e)=>sum+e.points,0)-num(row.actual_points))<.05;
     const verifiedZero=matched&&raw.every(e=>
-      e.source_kind==="fresh_closed_actual"&&e.minutes===0&&e.points===0);
+      ["tff_official_2026_27","fresh_closed_actual"].includes(e.source_kind)&&e.minutes===0&&e.points===0);
     const sourcePlayed=matched&&raw.some(e=>e.minutes>0);
     // An independently-calculated 0-minute row may have been filled in by an
     // inference step. Do not use its silence as evidence that the coach

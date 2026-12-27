@@ -50,7 +50,7 @@ export function evaluateModelActionCandidates({weeks=[],players=[],weeklyActuals
       Math.abs(num(current.minutes)-num(p.actual_minutes))<.05&&
       Math.abs(num(current.points)-num(p.actual_points))<.05;
     const trusted=matched&&(num(current.minutes)>0||
-      (current.source_kind==='fresh_closed_actual'&&num(current.minutes)===0&&num(current.points)===0));
+      (["tff_official_2026_27","fresh_closed_actual"].includes(current.source_kind)&&num(current.minutes)===0&&num(current.points)===0));
     const s=stat(week),prediction=num(p.predicted_minutes),actual=num(p.actual_minutes);
     // Test the earlier -1 lower-tail intervention using proper interval scoring.
     // P25-P90 is a 65%-mass interval, not an automatic 90% target.

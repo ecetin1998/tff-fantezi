@@ -14,7 +14,7 @@ export function reconcileDefenderXa(stats,player,confirmedLastWeek,originalRate)
      // We need an explicitly sourced last-week appearance when the annual
      // season minutes have already advanced one gameweek.
      Number(last.minutes)===0 ||
-     !["fresh_closed_actual","independently_calculated_source_events"].includes(String(last.source_kind||"")))
+     !["tff_official_2026_27","fresh_closed_actual","independently_calculated_source_events"].includes(String(last.source_kind||"")))
     return unchanged
   const currentGW=Number(stats.through_gameweek),advancedGW=Number(stats.advanced_through_gameweek)
   const seasonMinutes=Number(stats.minutes),lastMins=Number(last.minutes)
