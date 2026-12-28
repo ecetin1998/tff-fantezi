@@ -55,11 +55,15 @@ export default async function Home(){
           <span className="eyebrow">{mySquad?.hasSquad?'İlk 11 + kaptan':'Süper Lig'}</span>
           <span className="home-live-pill">MH{run?.gameweek||'—'}{run?.is_preview?' ön tahmini':''}</span>
         </div>
-        <h1>{mySquad?.hasSquad
+        <h1 className="home-mobile-title">{mySquad?.hasSquad
           ? <>Beklenen puan<br/><span>{Number(mySquad.xiXfp||0).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})} xFP</span></>
           : <>Haftanın tahminleri</>}</h1>
+        <div className="home-brand-block">
+          <h1>Fantezi Lig Rehberi</h1>
+          <p>Veriyi oku.<br/>Kararı sen ver.</p>
+        </div>
         <div className="home-intro-actions" aria-label="Hızlı erişim">
-          <Link href="/squad" className="cta home-cta-btn home-cta-primary">{mySquad?.hasSquad?'Kadromu aç':'Kadromu kur'} →</Link>
+          <Link href="/squad" className="cta home-cta-btn home-cta-primary">{mySquad?.hasSquad?'Kadromu aç':'Kadromu kur'} {mySquad?.hasSquad && <span className="home-squad-score">· {Number(mySquad.xiXfp||0).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})} xFP</span>} →</Link>
           <Link href="/players" className="secondary home-cta-btn home-cta-outline">Oyuncuları incele</Link>
           <Link href="/matches" className="secondary home-cta-btn home-cta-outline">Maç modeline git</Link>
         </div>

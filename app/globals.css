@@ -269,6 +269,7 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
 
 /* Keep desktop home geometry independent of the theme's mobile overrides. */
 @layer desktopOverview {
+  .home-brand-block, .home-squad-score { display: none !important }
   @media (min-width: 1024px) {
     body:has(.home-shell) main {
       min-height: 0 !important;
@@ -279,7 +280,7 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
       padding-block: 10px !important;
     }
     .home-shell {
-      max-width: 1160px !important;
+      max-width: 1080px !important;
       margin-inline: auto !important;
       --space: clamp(10px, 1.8vh, 18px);
       display: grid !important;
@@ -290,7 +291,7 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
     .home-shell > :is(section,nav,p) { margin-block: 0 !important }
     .home-intro-layout {
       display: grid !important;
-      grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+      grid-template-columns: minmax(0,1fr) 314px !important;
       align-items: stretch !important;
       gap: var(--space) !important;
     }
@@ -298,7 +299,7 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
       display: grid !important;
       grid-template-columns: minmax(0,1fr) !important;
       grid-template-rows: repeat(4,auto) !important;
-      gap: 8px !important;
+      gap: 12px !important;
     }
     .home-intro-hero {
       display: flex !important;
@@ -311,12 +312,31 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
       gap: var(--space) !important;
     }
     .home-intro-hero > * { margin-block: 0 !important }
-    .home-intro-hero h1 { font-size: clamp(28px,2.5vw,36px) !important }
-    .home-intro-actions, .home-hero-mini {
+    .home-intro-hero .home-mobile-title, .home-intro-hero .home-hero-mini { display: none !important }
+    .home-intro-hero .home-brand-block { display: block !important }
+    .home-intro-hero .home-squad-score { display: inline !important; margin-inline: 5px !important }
+    .home-brand-block h1 {
+      font-size: clamp(28px,2.6vw,36px) !important;
+      margin: 0 !important;
+      text-align: left !important;
+    }
+    .home-brand-block p {
+      color: white !important;
+      font-size: 21px !important;
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 14px 0 0 !important;
+    }
+    .home-intro-actions {
       display: grid !important;
-      grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+      grid-template-columns: repeat(2,minmax(0,1fr)) !important;
       width: 100% !important;
-      gap: 8px !important;
+      gap: 10px !important;
+    }
+    .home-intro-actions .home-cta-btn.home-cta-primary {
+      grid-column: 1 / -1 !important;
+      justify-self: center;
+      width: calc(50% - 5px) !important;
     }
     .home-intro-actions .home-cta-btn {
       grid-column: auto !important;
@@ -326,15 +346,15 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
       white-space: normal !important;
       text-align: center !important;
     }
-    .home-hero-mini > div { padding: 10px !important; min-height: 0 !important }
+
     .home-highlight-grid .spotlight-card {
       display: grid !important;
-      grid-template-columns: minmax(0,224px) 110px !important;
+      grid-template-columns: minmax(0,1fr) auto !important;
       justify-content: center !important;
       grid-template-rows: repeat(3,auto) !important;
       align-content: center !important;
-      gap: 3px 20px !important;
-      padding: 9px 16px !important;
+      gap: 3px 8px !important;
+      padding: 9px 12px !important;
       min-height: 0 !important;
       margin: 0 !important;
       border-radius: 14px !important;
@@ -358,15 +378,17 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
     }
     .home-highlight-grid .spotlight-card > strong em { font-size: 11px !important }
     .home-highlight-grid .home-status-card > strong { font-size: 14px !important }
-    .home-hero-mini b { font-size: 17px !important }
-    .home-hero-mini span { font-size: 12px !important }
-    .home-hero-mini > div, .home-shell .quick-week a {
+    .home-highlight-grid .home-status-card > strong {
+      max-width: 76px;
+      white-space: normal !important;
+    }
+    .home-shell .quick-week a {
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
       text-align: center !important;
     }
-    .home-hero-mini > div { flex-direction: column !important }
+
     .home-shell .quick-week a { padding: 12px !important; min-height: 0 !important }
   }
 }
