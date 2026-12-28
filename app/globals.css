@@ -279,6 +279,8 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
       padding-block: 10px !important;
     }
     .home-shell {
+      max-width: 1440px !important;
+      margin-inline: auto !important;
       --space: clamp(10px, 1.8vh, 18px);
       display: grid !important;
       gap: var(--space) !important;
@@ -299,13 +301,13 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
       grid-column: auto !important;
       margin: 0 !important;
       min-height: 0 !important;
-      padding: clamp(13px,2.3vh,26px) !important;
+      padding: clamp(14px,2vh,20px) !important;
       gap: 6px !important;
     }
     .home-intro-hero {
       justify-content: space-between !important;
-      padding: clamp(18px,3.5vh,40px) !important;
-      min-height: clamp(320px, calc(100svh - 260px), 510px) !important;
+      padding: clamp(18px,3vh,28px) !important;
+      min-height: clamp(312px, 48svh, 392px) !important;
       gap: var(--space) !important;
     }
     .home-intro-hero > * { margin-block: 0 !important }
@@ -326,7 +328,24 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
     }
     .home-hero-mini > div { padding: 10px !important; min-height: 0 !important }
     .home-highlight-grid .spotlight-card > * { margin-block: 0 !important }
-    .home-highlight-grid .spotlight-card > strong { margin-top: auto !important }
+    .home-highlight-grid .spotlight-card {
+      justify-content: center !important;
+      gap: 5px !important;
+    }
+    .home-highlight-grid .spotlight-card > span { font-size: 12px !important }
+    .home-highlight-grid .spotlight-card > b {
+      font-size: clamp(17px,1.48vw,22px) !important;
+      line-height: 1.16 !important;
+    }
+    .home-highlight-grid .spotlight-card > small { font-size: 13px !important; line-height: 1.35 !important }
+    .home-highlight-grid .spotlight-card > strong {
+      margin-top: 8px !important;
+      font-size: clamp(32px,2.8vw,42px) !important;
+      line-height: 1.05 !important;
+    }
+    .home-highlight-grid .home-status-card > strong { font-size: 21px !important }
+    .home-hero-mini b { font-size: 22px !important }
+    .home-hero-mini span { font-size: 13px !important }
     .home-shell .quick-week a { padding: 12px !important; min-height: 0 !important }
   }
 }
