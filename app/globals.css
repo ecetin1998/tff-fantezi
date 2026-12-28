@@ -279,7 +279,7 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
       padding-block: 10px !important;
     }
     .home-shell {
-      max-width: 1440px !important;
+      max-width: 1160px !important;
       margin-inline: auto !important;
       --space: clamp(10px, 1.8vh, 18px);
       display: grid !important;
@@ -329,10 +329,11 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
     .home-hero-mini > div { padding: 10px !important; min-height: 0 !important }
     .home-highlight-grid .spotlight-card {
       display: grid !important;
-      grid-template-columns: minmax(0,1fr) auto !important;
+      grid-template-columns: minmax(0,224px) 110px !important;
+      justify-content: center !important;
       grid-template-rows: repeat(3,auto) !important;
       align-content: center !important;
-      gap: 3px 12px !important;
+      gap: 3px 20px !important;
       padding: 9px 16px !important;
       min-height: 0 !important;
       margin: 0 !important;
@@ -349,6 +350,7 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
     .home-highlight-grid .spotlight-card > small { font-size: 12px !important }
     .home-highlight-grid .spotlight-card > strong {
       grid-area: 1 / 2 / 4 / 3 !important;
+      text-align: center !important;
       align-self: center !important;
       display: block !important;
       font-size: 22px !important;
@@ -358,6 +360,13 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
     .home-highlight-grid .home-status-card > strong { font-size: 14px !important }
     .home-hero-mini b { font-size: 17px !important }
     .home-hero-mini span { font-size: 12px !important }
+    .home-hero-mini > div, .home-shell .quick-week a {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+    }
+    .home-hero-mini > div { flex-direction: column !important }
     .home-shell .quick-week a { padding: 12px !important; min-height: 0 !important }
   }
 }
