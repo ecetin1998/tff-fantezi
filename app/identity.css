@@ -1,0 +1,121 @@
+/* Shared visual language. Load before legacy layers for important overrides. */
+@layer flrIdentity {
+  :root {
+    --font-ui: var(--flr-inter), system-ui, sans-serif !important;
+    --ink: #10213d !important;
+    --steel: #52647e !important;
+    --sky-text: #154bc2 !important;
+    --sky-soft: #edf3ff !important;
+    --border-sky: #dce4ef !important;
+    --paper: #f4f7fb !important;
+    --premium-shadow: 0 2px 5px #10284b05, 0 8px 24px #10284b06 !important;
+  }
+  html, body { background: var(--paper) !important }
+  body, button, input, textarea, select { font-family: var(--font-ui) !important }
+  body { color: var(--ink) !important; -webkit-font-smoothing: antialiased }
+  main :is(h1,h2,h3), .home-highlight-grid b {
+    font-family: var(--flr-poppins),var(--font-ui) !important;
+    font-weight: 600 !important;
+    letter-spacing: -.028em !important;
+  }
+  main h1 { font-weight: 700 !important; letter-spacing: -.04em !important }
+  main :is(table,.mobile-player-metrics,.match-team-xfp-strip,.spotlight-card,.home-hero-mini) {
+    font-variant-numeric: tabular-nums;
+  }
+  .topbar,.mobile-bottom-nav {
+    background: #fff !important;
+    border-color: #dce4ef !important;
+    box-shadow: 0 3px 16px #10284b06 !important;
+  }
+  .desktop-nav a,.nav-actions a,.mobile-bottom-nav a { font-weight: 600 !important }
+  .desktop-nav .nav-active { color: #164cc8 !important; background: #edf3ff !important }
+  :focus-visible { outline: 3px solid #4a91ff !important; outline-offset: 3px }
+  main :is(.card,.table-wrap,.mobile-player-card,.weekly-mobile-card,.team-analysis-mobile-card,.quick-week a,details) {
+    border-radius: 14px !important;
+    box-shadow: var(--premium-shadow) !important;
+  }
+  main :is(.mobile-player-card,.weekly-mobile-card,.team-analysis-mobile-card,.modern-match-card,.table-wrap,.quick-week a,.spotlight-card) {
+    background: #fff !important;
+    border: 1px solid var(--border-sky) !important;
+  }
+  main :is(.mobile-player-name b,.weekly-mobile-player-name,.player-link,.match-team-link) {
+    font-weight: 650 !important;
+    letter-spacing: -.018em !important;
+  }
+  .mobile-player-metrics > div { border-radius: 7px !important; background: #f3f6fb !important }
+  .match-date-label,.mobile-player-metrics span,.cell-note { color: var(--steel) !important }
+  .match-team-shirt svg,.match-team-shirt img { filter: drop-shadow(0 3px 3px #10284b22) }
+  .outcome-bar { border-radius: 7px !important }
+  main :is(.table-wrap,.desktop-player-table,table) :is(th,td) {
+    border-color: #e5ebf3 !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  main table thead th {
+    background-color: #ecf1f8 !important;
+    color: #354b6a !important;
+    font-weight: 650 !important;
+    letter-spacing: .012em !important;
+  }
+  main .table-wrap tbody tr:nth-child(even) { background-color: #f8fafd }
+  main .table-wrap tbody tr:hover { background-color: #edf4ff }
+  main :is(input[type=search],input[type=text],select) {
+    border-radius: 10px !important;
+    border-color: #ced9e8 !important;
+  }
+  .home-intro-hero {
+    background: radial-gradient(ellipse at 95% 15%,#2466dc 0%,transparent 59%),
+      linear-gradient(118deg,#091d42,#103c99) !important;
+    box-shadow: 0 8px 20px #102c6314 !important;
+    border: 0 !important;
+    border-radius: 18px !important;
+    isolation: isolate;
+  }
+  .home-intro-hero::before,.home-intro-hero::after { content: none !important }
+  .home-intro-hero :is(h1,h1 span,.eyebrow,.home-live-pill) { color: white !important }
+  .home-brand-block p { color: #d1e4ff !important; font-weight: 500 !important; letter-spacing: -.02em }
+  .home-hero-kicker .eyebrow { font-size: 12px !important; letter-spacing: .07em !important }
+  .home-live-pill { background: #ffffff17 !important; border: 1px solid #ffffff45 !important }
+  .home-intro-actions .home-cta-btn {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  .home-intro-actions .home-cta-outline { background: #ffffff12 !important; color: #fff !important; border: 1px solid #ffffff50 !important }
+  .home-intro-actions .home-cta-primary { background: #fff !important; color: #103987 !important; border: 1px solid white !important }
+  .home-highlight-grid .spotlight-card > span { color: #516886 !important; font-weight: 650 !important; letter-spacing: .055em !important }
+  .home-highlight-grid .spotlight-card > small { color: var(--steel) !important }
+  .home-highlight-card > strong,.home-hero-mini b {
+    font-family: var(--flr-teko),var(--font-ui) !important;
+    font-size: 28px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+  }
+  .home-highlight-card > strong { color: #154ac0 !important }
+  .home-highlight-card > strong em { font: 600 11px var(--font-ui) !important; color: #536885 !important }
+  .home-status-card.fresh > strong { color: #07745c !important }
+  .home-status-card.stale > strong { color: #985208 !important }
+  .home-shell .quick-week a { color: #20395e !important; font-weight: 600 !important; border-radius: 10px !important }
+  @media (min-width:1024px) {
+    .home-intro-hero::before {
+      content: "" !important;
+      position: absolute !important;
+      inset: 8% 4% auto auto !important;
+      width: 43% !important;
+      height: 56% !important;
+      background: url('/flr-formation.svg') center / contain no-repeat !important;
+      border-radius: 0 !important;
+      transform: none !important;
+      box-shadow: none !important;
+      pointer-events: none;
+      opacity: .88 !important;
+    }
+  }
+  @media (hover:hover) {
+    main :is(.home-highlight-card,.mobile-player-card,.quick-week a,.modern-match-card):hover {
+      border-color: #a7c1ed !important;
+      box-shadow: 0 5px 18px #16367310 !important;
+    }
+    .home-intro-actions .home-cta-outline:hover { background: #ffffff29 !important }
+    .home-intro-actions .home-cta-primary:hover { background: #e7efff !important }
+  }
+}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 250" fill="none">
+  <defs>
+    <pattern id="grass" width="52" height="210" patternUnits="userSpaceOnUse"><path fill="#fff" opacity=".045" d="M0 0h26v210H0z"/></pattern>
+    <g id="goal" stroke="#acdfff" stroke-opacity=".48" stroke-width="1.3">
+      <path d="M0 44h48v122H0 M0 77h17v56H0 M48 81a30 30 0 0 1 0 48"/>
+      <circle cx="31" cy="105" r="1.4" fill="#fff"/>
+    </g>
+    <g id="dot"><circle r="10" fill="#85ecff" opacity=".17"/><circle r="4" fill="#fff" stroke="#91eaff" stroke-width="2"/></g>
+  </defs>
+  <g transform="translate(12 72) rotate(-12) skewX(9) scale(.96 .83)">
+    <rect width="312" height="210" rx="3" fill="url(#grass)" stroke="#bceaff" stroke-opacity=".6"/>
+    <path d="M156 0v210" stroke="#bceaff" opacity=".5"/>
+    <circle cx="156" cy="105" r="30" stroke="#bceaff" opacity=".5"/>
+    <use href="#goal"/><use href="#goal" transform="translate(312 210) rotate(180)"/>
+    <path d="M25 105 89 77 152 105 216 42 263 105 216 168 152 105 89 133 25 105M89 26V184M216 42V168" stroke="#9ddcff" stroke-dasharray="4 4" opacity=".55"/>
+    <use href="#dot" x="25" y="105"/>
+    <use href="#dot" x="89" y="26"/>
+    <use href="#dot" x="89" y="77"/>
+    <use href="#dot" x="89" y="133"/>
+    <use href="#dot" x="89" y="184"/>
+    <use href="#dot" x="152" y="49"/>
+    <use href="#dot" x="152" y="105"/>
+    <use href="#dot" x="152" y="161"/>
+    <use href="#dot" x="216" y="42"/>
+    <use href="#dot" x="216" y="168"/>
+    <circle cx="263" cy="105" r="13" stroke="#68ffcf"/><circle cx="263" cy="105" r="6" fill="#68ffcf"/>
+  </g>
+</svg>
