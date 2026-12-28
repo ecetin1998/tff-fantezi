@@ -148,7 +148,8 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
 
     {isPro&&!overlayReady&&!overlayError?<div className="table-summary" role="status" aria-live="polite">Gelişmiş P90 ve 6+ puan verileri yükleniyor...</div>:null}
     {isPro&&overlayError?<div className="alert error" role="alert">Gelişmiş P90 ve 6+ istatistikleri yüklenemedi.{overlayRequestId?' Hata kodu: '+overlayRequestId:''} <button type="button" onClick={()=>setOverlayRetry(n=>n+1)}>Yeniden dene</button></div>:null}
-    <details className="flr-fold"><summary>İstatistikler ne anlama geliyor?</summary><div className="projection-legend">
+    <details className="flr-fold"><summary>İstatistikler ne anlama geliyor?</summary>
+      <div className="projection-legend">
       <b>xFP</b> beklenen puan · <b>İlk 11</b> başlama olasılığı · <b>xDk</b> beklenen dakika · <b>Tipik</b> en sık üç puanın ağırlıklı ortalaması · <b>F/P</b> milyon başına beklenen puan.
       {isPro?<span>P25 ve P90 puan dağılımının yüzdelikleri, 6+ en az altı puan alma olasılığı, xG beklenen gol, xA beklenen asist.</span>:null}
     </div></details>
@@ -160,7 +161,8 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
       description="P25/P90 dağılımı, 6+ ihtimali, xG/xA ve gelişmiş rol analizi Gelişmiş üyelikte görünür."
     />:null}
 
-    <div className="flr-view"><span>{isVisitor?'İlk '+visiblePlayers.length+' oyuncu':effectiveTotal+' oyuncu'}</span><button type="button" aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Özet görünüm':'Tüm veriler'}</button></div>
+    <div className="flr-view">
+      <div className="table-summary">{isVisitor?'İlk '+visiblePlayers.length+' oyuncu':effectiveTotal+' oyuncu'}</div><button type="button" aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Özet görünüm':'Tüm veriler'}</button></div>
     {!isVisitor?<div className="filters player-filters">
       <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Oyuncu, takım veya rakip ara..." aria-label="Oyuncu ara"/>
       <MultiSelectFilter ariaLabel="Takım filtreleri" placeholder="Tüm takımlar" searchable

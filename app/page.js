@@ -128,6 +128,7 @@ export default async function Home(){
       <Link href="/availability">Sakatlık ve cezalar →</Link>
       <Link href="/teams">Takımlar →</Link>
       <Link href="/sss">Puan rehberi →</Link>
+      <Link href="/pricing" aria-label="GELİŞMİŞ • Tavan analizi">İlk 25 ve P90 →</Link>
     </nav>
   </div>
 }
