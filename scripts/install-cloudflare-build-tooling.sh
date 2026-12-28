@@ -9,6 +9,9 @@ set -euo pipefail
 # --package-lock=false keeps the checked-in application lockfile immutable.
 npm pkg set 'overrides.@aws-sdk/middleware-location-constraint=3.972.55'
 
+# Exclude the missing Smithy tarball observed in deploy #402.
+npm pkg set 'overrides.@smithy/core=^3.43.0 <3.44.0 || ^3.44.1'
+
 npm install --no-save --package-lock=false --no-audit --no-fund \
   @opennextjs/cloudflare@1.20.6 \
   wrangler@4.142.0 \
