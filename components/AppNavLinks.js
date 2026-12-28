@@ -66,7 +66,7 @@ export function DesktopNavLinks({ primary, analysis, initialAdmin=false }){
         aria-expanded={open}
         onClick={()=>setOpen(v=>!v)}
       >
-        Diğer <span className={open?'chevron up':'chevron'}>⌄</span>
+        Diğer <svg className="more-caret" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
       {open?<div className="desktop-more-panel">
         {visibleAnalysis(analysis,adminEmailValue).map(([href,label])=>
@@ -168,13 +168,13 @@ export function MobileMenu({ primary, analysis, initialSignedIn=false, initialAd
       {primary.map(([href,label])=>
         <MenuRow onClick={close} active={matches(path,href)} key={href} href={href} label={label}/>
       )}
-      <MenuRow onClick={close} active={matches(path,'/squad')} href="/squad" label="Benim Kadrom"/>
+      <MenuRow onClick={close} active={matches(path,'/squad')} href="/squad" label="Kadrom"/>
       <strong className="flr-section">Analiz ve araçlar</strong>
       {visibleAnalysis(analysis,auth.email).map(([href,label])=>
         <MenuRow onClick={close} active={matches(path,href)} key={href} href={href} label={label} prefetch={false}/>
       )}
       <strong className="flr-section">Hesap</strong>
-      <MenuRow onClick={close} href="/pricing" label="Gelişmiş Üyelik"/>
+      <MenuRow onClick={close} href="/pricing" label="Üyelik"/>
       {auth.loaded&&auth.signedIn?<MenuRow onClick={close} active={matches(path,'/profile')} href="/profile" label="Profilim"/>:null}
       {!auth.loaded?null:auth.signedIn
         ? <button className="mobile-menu-row mobile-menu-logout" onClick={handleLogout} type="button" disabled={signingOut}><span className="mobile-menu-row-icon"><MenuIcon href="/login"/></span><span>{signingOut?'Çıkılıyor…':'Çıkış'}</span></button>

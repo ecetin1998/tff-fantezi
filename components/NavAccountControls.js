@@ -41,7 +41,7 @@ export default function NavAccountControls({initialSignedIn=false}){
   }
 
   return <>
-    <Link href="/pricing" className="pro-btn">GELİŞMİŞ</Link>
+    <Link href="/pricing" className="pro-btn">Üyelik</Link>
     {!state.loaded
       ?<span className="ghost-btn desktop-auth" aria-hidden="true">•••</span>
       :state.signedIn

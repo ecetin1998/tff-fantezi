@@ -119,3 +119,43 @@
     .home-intro-actions .home-cta-primary:hover { background: #e7efff !important }
   }
 }
+@layer flrIdentity {
+  .topbar .nav-actions, .topbar .desktop-nav { align-items: center !important }
+  .topbar :is(.my-team-btn,.pro-btn,.desktop-auth,.desktop-more > button,.desktop-nav > a) {
+    align-items: center !important;
+    align-content: center !important;
+    justify-content: center !important;
+    line-height: 1.25 !important;
+    text-transform: none !important;
+    margin-block: 0 !important;
+    font-weight: 600 !important;
+  }
+  @media (min-width: 1101px) {
+    .topbar :is(.my-team-btn,.pro-btn,.desktop-auth,.desktop-more > button,.desktop-nav > a) {
+      display: inline-flex !important;
+      padding-block: 0 !important;
+      height: 38px !important;
+      min-height: 38px !important;
+      font-size: 13px !important;
+    }
+  }
+  .desktop-more > button { display: inline-flex !important; gap: 5px !important }
+  .desktop-more .more-caret { flex: none; transition: transform .16s ease }
+  .desktop-more [aria-expanded=true] .more-caret { transform: rotate(180deg) }
+
+  /* SquadPitchView and the home leaders share teamCssVars. */
+  main .home-highlight-grid .team-accent-card {
+    background:
+      linear-gradient(90deg,var(--club1),var(--club1)) left top / 4px 50% no-repeat,
+      linear-gradient(90deg,var(--club2),var(--club2)) left bottom / 4px 50% no-repeat,
+      linear-gradient(115deg,
+        color-mix(in srgb,var(--club1) 17%,white),
+        color-mix(in srgb,var(--club1) 5%,white) 48%,
+        color-mix(in srgb,var(--club2) 16%,white)) !important;
+    border-color: color-mix(in srgb,var(--club1) 18%,#e4e9f0) !important;
+    padding-inline-start: 16px !important;
+  }
+  .home-highlight-grid .team-accent-card > :is(b,strong) { color: var(--clubText) !important }
+  .home-highlight-grid .team-accent-card > :is(span,small),
+  .home-highlight-grid .team-accent-card > strong em { color: #354459 !important }
+}

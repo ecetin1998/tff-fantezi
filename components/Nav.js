@@ -23,7 +23,7 @@ export default async function Nav(){
       <DesktopNavLinks initialAdmin={admin} primary={primary} analysis={analysis}/>
       <div className="nav-actions">
         <GlobalPlayerSearch/>
-        <Link href="/squad" className="my-team-btn">Benim Kadrom</Link>
+        <Link href="/squad" className="my-team-btn">Kadrom</Link>
         <NavAccountControls initialSignedIn={signedIn}/>
         <MobileMenu initialSignedIn={signedIn} initialAdmin={admin} primary={primary} analysis={analysis}/>
       </div>
