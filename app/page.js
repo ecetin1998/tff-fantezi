@@ -18,9 +18,6 @@ export default async function Home(){
   // Use per-request authenticated squad data only when it belongs to this exact
   // current run; never place it in the globally shared home overview cache.
   const mySquad=savedSquad?.run?.id===run?.id?savedSquad:null
-  const myCaptain=mySquad?.captain||null
-  const captainAlternative=myCaptain&&mySquad?.topPlayer?.player_id!==myCaptain?.player_id&&
-    Number(mySquad?.topPlayer?.xfp||0)>Number(myCaptain?.xfp||0)+.25?mySquad?.topPlayer:null
   const latestDataAt=run?.decision_data_at||run?.source_updated_at||null
   const sourceUpdated=latestDataAt?new Intl.DateTimeFormat('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}).format(new Date(latestDataAt)):'—'
   const modelUpdated=run?.generated_at?new Intl.DateTimeFormat('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}).format(new Date(run.generated_at)):'—'
@@ -89,39 +86,6 @@ export default async function Home(){
       </aside>
     </section>
     {run?.is_preview?<p>MH{run.results_gameweek} puanları henüz kesinleşmedi.</p>:null}
-
-
-
-    {mySquad?<section className="card home-decision-center" aria-labelledby="home-decision-title">
-      <div className="home-decision-head">
-        <div className="home-decision-heading">
-          <span className="eyebrow">MH{run?.gameweek||'—'} • KADROM</span>
-          <h2 id="home-decision-title">Haftalık kontroller</h2>
-        </div>
-        <Link href="/squad" className="home-decision-link">Kadroyu aç <span aria-hidden="true">→</span></Link>
-      </div>
-      {mySquad.hasSquad?<div className="home-decision-grid">
-        <div className="home-decision-item home-decision-points">
-          <span className="home-decision-label">İlk 11 + kaptan</span>
-          <div className="home-decision-value"><strong>{Number(mySquad.xiXfp||0).toFixed(1)}</strong><span>xFP</span></div>
-          <p>Kaptan dahil</p>
-        </div>
-        <div className={'home-decision-item home-decision-risk'+(Number(mySquad.riskCount||0)>0?' has-risk':' is-clear')}>
-          <span className="home-decision-label">Oynama riski</span>
-          <div className="home-decision-value"><strong>{Number(mySquad.riskCount||0)}</strong><span>{Number(mySquad.riskCount||0)>0?'Kontrol gerekli':'Uyarı yok'}</span></div>
-          <p>{mySquad.riskPlayer?<><Link href={'/players/'+mySquad.riskPlayer.player_id}>{playerLabel(mySquad.riskPlayer)}</Link> için dakika ve ilk 11 sinyallerine bak.</>:'Kadronun ana süre ve uygunluk eşiklerinde uyarı yok.'}</p>
-        </div>
-        <div className="home-decision-item home-decision-captain">
-          <span className="home-decision-label">Kaptan tercihin</span>
-          <strong className="home-decision-captain-name">{myCaptain?playerLabel(myCaptain):'Kaptan seçilmedi'}</strong>
-          <p>{captainAlternative?<><Link href={'/players/'+captainAlternative.player_id}>{playerLabel(captainAlternative)}</Link> daha yüksek xFP’li bir alternatif.</>:myCaptain?'Kaptanını diğer ilk 11 adaylarıyla karşılaştır.':'Kadro ekranından kaptanını belirle.'}</p>
-        </div>
-      </div>:<p className="home-decision-empty">Henüz kayıtlı 15 kişilik kadron yok. Kadronu kaydettiğinde bu haftanın xFP, kaptan ve risk özeti burada görünecek.</p>}
-      {mySquad.hasSquad?<details className="home-decision-method">
-        <summary>Risk eşikleri nasıl hesaplanıyor?</summary>
-        <p>Oynama uygunluğu %80, ilk 11 ihtimali %55 veya beklenen süre 45 dakikanın altındaysa kontrol önerilir. Bu kesin oynamama ya da transfer tavsiyesi değildir.</p>
-      </details>:null}
-    </section>:null}
 
     <nav className="quick-week" aria-label="Haftalık araçlar">
       <Link href="/squads">Kadro önerileri →</Link>
