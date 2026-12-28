@@ -107,10 +107,11 @@ export default function PlayerComparison({players=[],isPro=false,proReady=false}
   const valueRow=rows.find(row=>row.key==='value')
 
 
-  return <section className={'card player-compare-panel '+styles.panel} id="player-compare-panel" aria-labelledby="compare-title">
+  return <details className="flr-fold">
+    <summary>Oyuncu karşılaştırma</summary>
+    <section className={'card player-compare-panel '+styles.panel} id="player-compare-panel" aria-labelledby="compare-title">
     <div className={styles.heading}>
       <div className={styles.headingCopy}>
-        <span className={styles.eyebrow}>OYUNCU KARŞILAŞTIRMA</span>
         <h2 id="compare-title">İki futbolcuyu yan yana incele</h2>
         <p>xFP, dakika, fiyat ve puan beklentilerini tek bakışta kıyasla.</p>
       </div>
@@ -149,5 +150,6 @@ export default function PlayerComparison({players=[],isPro=false,proReady=false}
     </div>}
     {isPro&&!proReady?<p className={styles.notice} role="status">Gelişmiş P90 ve 6+ verileri yüklenince karşılaştırmaya eklenir.</p>:null}
     {ready?<p className={styles.disclaimer}>Vurgu yalnızca ilgili ölçümün sayısal üstünlüğüdür; fiyat için düşük, diğer ölçümlerde yüksek değer avantajdır. Kesin maç sonucu veya genel oyuncu tercihi değildir.</p>:null}
-  </section>
+    </section>
+  </details>
 }
