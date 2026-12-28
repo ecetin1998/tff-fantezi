@@ -309,7 +309,13 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
       height: clamp(76px,23vw,128px);
       background: url('/flr-formation.svg') right center / contain no-repeat;
     }
-    .home-intro-hero .home-intro-actions { margin-top: 12px !important }
+    .home-intro-hero {
+      height: auto !important;
+      min-height: 0 !important;
+      padding-bottom: 14px !important;
+    }
+    .home-intro-hero .home-intro-actions { margin-block: 12px 0 !important }
+    .home-intro-layout { row-gap: 12px !important }
   }
   @media (min-width: 1024px) {
     body:has(.home-shell) main {
@@ -353,7 +359,6 @@ html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}
       gap: var(--space) !important;
     }
     .home-intro-hero > * { margin-block: 0 !important }
-    .home-intro-hero .home-hero-mini { display: none !important }
     .home-brand-block h1 {
       font-size: clamp(28px,2.6vw,36px) !important;
       margin: 0 !important;

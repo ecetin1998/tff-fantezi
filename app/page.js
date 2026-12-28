@@ -14,7 +14,7 @@ export const metadata={
 
 export default async function Home(){
   const [overview,savedSquad]=await Promise.all([getHomeOverview(),getMySquadOverview()])
-  const {run,best,value,teamXfpLeader,playerCount,matchCount}=overview
+  const {run,best,value,teamXfpLeader}=overview
   // Use per-request authenticated squad data only when it belongs to this exact
   // current run; never place it in the globally shared home overview cache.
   const mySquad=savedSquad?.run?.id===run?.id?savedSquad:null
@@ -24,7 +24,6 @@ export default async function Home(){
   const sourceAgeHours=run?.decision_data_age_hours!=null&&Number.isFinite(Number(run?.decision_data_age_hours))?Number(run.decision_data_age_hours):Infinity
   const sourceFresh=sourceAgeHours<=24
   const freshnessLabel=!Number.isFinite(sourceAgeHours)?'Bilinmiyor':sourceAgeHours<1?'1 saatten yeni':sourceAgeHours<24?`${Math.round(sourceAgeHours)} saat önce`:`${Math.round(sourceAgeHours/24)} gün önce`
-  const simulationLabel=Number(run?.simulation_count||0)>=1000?`${Math.round(Number(run.simulation_count)/1000)}K`:String(run?.simulation_count||'—')
   const highlights=[
     {
       label:`MH${run?.gameweek||'—'} xFP lideri`,
@@ -60,11 +59,6 @@ export default async function Home(){
           <Link href="/squad" className="cta home-cta-btn home-cta-primary">{mySquad?.hasSquad?'Kadromu aç':'Kadromu kur'} {mySquad?.hasSquad && <span className="home-squad-score">· {Number(mySquad.xiXfp||0).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})} xFP</span>} →</Link>
           <Link href="/players" className="secondary home-cta-btn home-cta-outline">Oyuncuları incele</Link>
           <Link href="/matches" className="secondary home-cta-btn home-cta-outline">Maç modeline git</Link>
-        </div>
-        <div className="home-hero-mini">
-          <div><b>{playerCount}</b><span>aktif oyuncu</span></div>
-          <div><b>{matchCount}</b><span>haftalık maç</span></div>
-          <div><b>{simulationLabel}</b><span>simülasyon</span></div>
         </div>
       </div>
 
