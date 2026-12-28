@@ -250,3 +250,19 @@ html[lang] main .squad-control-strip .squad-control-stat {min-width:0;background
   body .home-intro-hero .home-intro-actions>a.home-cta-primary {background:white!important;color:#1046c1!important;box-shadow:none!important}
   body .home-intro-hero .home-intro-actions>a.home-cta-outline {background:#103fa8!important;color:white!important;border:1px solid #ffffff80!important}
 }
+
+/* Weekly overview and optional player metrics */
+.quick-week {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px}
+.quick-week a,.flr-view button,.flr-fold {border-radius:12px;border:1px solid #dce5f1;background:white;color:#143467}
+.quick-week a,.flr-fold summary,.flr-view button {padding:13px 15px;font-weight:650;font-size:14px;cursor:pointer}
+.quick-week a:hover,.flr-fold summary:hover,.flr-view button:hover {color:#104ebc;background:#eff5ff}
+.flr-fold {margin:10px 0;min-width:0;max-width:100%}
+.flr-fold summary {border-radius:12px}
+.flr-fold .projection-legend {padding:12px;line-height:1.6}
+.flr-view {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;color:#52647c;font-size:14px}
+.flr-view button {color:#104ebc}
+.desktop-player-table table[data-compact=true] tr>:nth-child(n+12),
+.mobile-player-metrics[data-compact=true]>div:nth-child(n+3) {display:none!important}
+html[lang] main .mobile-player-card .mobile-player-metrics[data-compact=true] {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+html[lang] main .mobile-player-metrics[data-compact=true]>div {display:flex;justify-content:center;align-items:center;gap:6px}
+html[lang] main .home-shell .home-highlight-grid {grid-template-rows:auto auto}

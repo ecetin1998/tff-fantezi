@@ -223,7 +223,7 @@ export default async function PlayerPage({ params }){
       <div className="player-detail-section-head">
         <div>
           <span className="eyebrow">KARAR ÖZETİ</span>
-          <h2>Bu hafta ne bekliyoruz?</h2>
+          <h2>Haftalık tahmin</h2>
         </div>
         <div className="player-fixture-list">
           {fixtures.length?fixtures.map(f=><div className="player-fixture-chip" key={f.match_id}>
@@ -235,6 +235,21 @@ export default async function PlayerPage({ params }){
       <MetricGrid items={decisionMetrics} className="decision-metrics"/>
     </section>
 
+    <section className="card profile-card weekly-history-card player-weekly-card">
+      <div className="panel-head">
+        <div><span className="eyebrow">HAFTA HAFTA</span><h2>Maç puanları</h2></div>
+        <Link className="pill" href="/points">Tüm oyuncular →</Link>
+      </div>
+      <div className="player-form-strip">
+        <div><span>Son puan</span><b>{lastWeek?Number(lastWeek.points||0):'—'}</b></div>
+        <div><span>Son 3 ort.</span><b>{recentWeeks.length?recentAverage.toFixed(2):'—'}</b></div>
+        <div><span>En yüksek</span><b>{closedWeeks.length?bestWeek:'—'}</b></div>
+        {isPro?<div><span>6+ maç</span><b>{Number(s?.six_plus_count||0)}</b></div>:<div><span>Oynadığı maç</span><b>{played}</b></div>}
+      </div>
+      {closedWeeks.length?
+        <WeeklyPointsChart rows={closedWeeks.map(h=>({gameweek:Number(h.gameweek||0),points:Number(h.points||0),minutes:h.minutes===null||h.minutes===undefined?null:Number(h.minutes)}))}/>
+        :<p className="muted">Henüz kapanmış hafta verisi yok.</p>}
+    </section>
     <section className="card profile-card player-xfp-breakdown" aria-labelledby="xfp-breakdown-title">
       <div className="player-detail-section-head">
         <div><span className="eyebrow">xFP'NİN İÇİNDE NE VAR?</span><h2 id="xfp-breakdown-title">Puan beklentisinin bileşenleri</h2></div>
@@ -276,7 +291,7 @@ export default async function PlayerPage({ params }){
       </div>
     </details>
 
-    <section className="card profile-card player-evidence-card" aria-labelledby="player-source-title">
+    <details className="flr-fold"><summary>Veri kaynakları ve güncellik</summary><section className="card profile-card player-evidence-card" aria-labelledby="player-source-title">
       <div className="player-detail-section-head">
         <div><span className="eyebrow">KAYNAK & GÜNCELLİK</span><h2 id="player-source-title">Bu tahmin hangi verilere dayanıyor?</h2></div>
       </div>
@@ -287,7 +302,7 @@ export default async function PlayerPage({ params }){
         </div>
       )}</div>
       <p className="projection-explainer player-evidence-disclaimer">Kaynak güven katsayısı, maç sonucunu doğru tahmin etme yüzdesi değildir. “Öncül”, oyuncuya özel güncel maç gözlemi yerine kullanılan başlangıç varsayımını ifade eder.</p>
-    </section>
+    </section></details>
 
     {isPro?<div className="profile-grid player-profile-main-grid">
       <section className="card profile-card player-scenario-card">
@@ -321,7 +336,7 @@ export default async function PlayerPage({ params }){
       description="P25/P75/P90, 6+ ihtimali, beklenen gol/asist ve son maç rol-dakika karşılaştırmaları Gelişmiş üyelikte görünür."
     />}
 
-    {!isGK&&advancedRecent.length?<section className="card profile-card player-verified-source-card">
+    {!isGK&&advancedRecent.length?<details className="flr-fold"><summary>Son maçların ayrıntılı istatistikleri</summary><section className="card profile-card player-verified-source-card">
       <div className="panel-head">
         <div><span className="eyebrow">KAYNAKLI İLERİ VERİ</span><h2>Son doğrulanan maç aksiyonları</h2></div>
         <span className="pill">MH{Math.min(...advancedRecent.map(row=>Number(row.gameweek)))}–MH{Math.max(...advancedRecent.map(row=>Number(row.gameweek)))} • {advancedRecent.length} maç</span>
@@ -339,7 +354,7 @@ export default async function PlayerPage({ params }){
         </div>)}
       </div>
       <p className="muted">Yalnızca kaynağın açıkça bildirdiği değerler gösterilir. “—” veri yok demektir, sıfır değil. 0 dakika kayıtları kaynakla doğrulanmadan aksiyonlara sıfır olarak eklenmez.</p>
-    </section>:null}
+    </section></details>:null}
 
     <section className="card profile-card season-card player-season-card">
       <div className="panel-head">
@@ -352,23 +367,8 @@ export default async function PlayerPage({ params }){
       <MetricGrid items={seasonMetrics} className={`season-position-metrics position-${player.position.toLowerCase()}`}/>
     </section>
 
-    <section className="card profile-card weekly-history-card player-weekly-card">
-      <div className="panel-head">
-        <div><span className="eyebrow">HAFTA HAFTA</span><h2>Gerçek Fantezi Puanları</h2></div>
-        <Link className="pill" href="/points">Tüm oyuncular →</Link>
-      </div>
-      <div className="player-form-strip">
-        <div><span>Son puan</span><b>{lastWeek?Number(lastWeek.points||0):'—'}</b></div>
-        <div><span>Son 3 ort.</span><b>{recentWeeks.length?recentAverage.toFixed(2):'—'}</b></div>
-        <div><span>En yüksek</span><b>{closedWeeks.length?bestWeek:'—'}</b></div>
-        {isPro?<div><span>6+ maç</span><b>{Number(s?.six_plus_count||0)}</b></div>:<div><span>Oynadığı maç</span><b>{played}</b></div>}
-      </div>
-      {closedWeeks.length?
-        <WeeklyPointsChart rows={closedWeeks.map(h=>({gameweek:Number(h.gameweek||0),points:Number(h.points||0),minutes:h.minutes===null||h.minutes===undefined?null:Number(h.minutes)}))}/>
-        :<p className="muted">Henüz kapanmış hafta verisi yok.</p>}
-    </section>
 
-    {replayRows.length?<section className="card profile-card player-prediction-history">
+    {replayRows.length?<details className="flr-fold"><summary>Geçmiş tahminler ve gerçekleşen puanlar</summary><section className="card profile-card player-prediction-history">
       <div className="panel-head">
         <div><span className="eyebrow">TAHMİN ARALIĞI vs GERÇEKLEŞEN</span><h2>Model hangi puan aralığını bekledi, oyuncu ne aldı?</h2></div>
         <span className="pill">Aralık içinde {replayHitCount}/{replayRows.length}{replayHitRate!==null?` • ${Math.round(replayHitRate*100)}%`:''}</span>
@@ -394,7 +394,7 @@ export default async function PlayerPage({ params }){
         </div>
       })}</div>
       <p className="muted prediction-history-note">Burada başarıyı tek bir xFP noktasına göre değil, modelin ürettiği P25–P90 dağılım aralığına göre okuyoruz. MH7 ve sonrası gerçek haftalar kapanınca maç öncesi dondurulan tahminler otomatik olarak bu geçmişe eklenir.</p>
-    </section>:null}
+    </section></details>:null}
 
     {isPro?<details className="card profile-card player-advanced-details">
       <summary>

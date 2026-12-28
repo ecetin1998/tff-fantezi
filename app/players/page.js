@@ -21,7 +21,7 @@ export default async function Players(){
   }):active
   const teams=[...new Set(active.map(p=>p.team).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'))
   return <>
-    <div className="section-title"><div><span className="eyebrow">OYUNCU HAVUZU</span><h1>MH{run?.gameweek||'—'} Oyuncu Analizi</h1></div><span className="muted">{active.length} oyuncu • karar odaklı görünüm</span></div>
+    <div className="section-title"><div><h1>MH{run?.gameweek||'—'} Oyuncu Analizi</h1></div><span className="muted">{active.length} oyuncu</span></div>
     <PlayersTable key={`${run?.id}-${auth.tier}-${ready}`} players={initial} total={active.length} page={1} pageCount={1} teams={teams} filters={{q:'',team:'',pos:'',sort:'xfp',dir:'desc',page:1}} accessTier={auth.tier} initialOverlayReady={ready} staticPool runId={run?.id||null}/>
   </>
 }

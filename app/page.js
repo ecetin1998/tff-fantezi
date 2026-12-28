@@ -14,7 +14,7 @@ export const metadata={
 
 export default async function Home(){
   const [overview,savedSquad]=await Promise.all([getHomeOverview(),getMySquadOverview()])
-  const {run,best,value,teamXfpLeader,top25,playerCount,matchCount}=overview
+  const {run,best,value,teamXfpLeader,playerCount,matchCount}=overview
   // Use per-request authenticated squad data only when it belongs to this exact
   // current run; never place it in the globally shared home overview cache.
   const mySquad=savedSquad?.run?.id===run?.id?savedSquad:null
@@ -24,36 +24,29 @@ export default async function Home(){
   const latestDataAt=run?.decision_data_at||run?.source_updated_at||null
   const sourceUpdated=latestDataAt?new Intl.DateTimeFormat('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}).format(new Date(latestDataAt)):'—'
   const modelUpdated=run?.generated_at?new Intl.DateTimeFormat('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}).format(new Date(run.generated_at)):'—'
-  const sourceAgeHours=Number.isFinite(Number(run?.decision_data_age_hours))?Number(run.decision_data_age_hours):Infinity
+  const sourceAgeHours=run?.decision_data_age_hours!=null&&Number.isFinite(Number(run?.decision_data_age_hours))?Number(run.decision_data_age_hours):Infinity
   const sourceFresh=sourceAgeHours<=24
   const freshnessLabel=!Number.isFinite(sourceAgeHours)?'Bilinmiyor':sourceAgeHours<1?'1 saatten yeni':sourceAgeHours<24?`${Math.round(sourceAgeHours)} saat önce`:`${Math.round(sourceAgeHours/24)} gün önce`
   const simulationLabel=Number(run?.simulation_count||0)>=1000?`${Math.round(Number(run.simulation_count)/1000)}K`:String(run?.simulation_count||'—')
   const highlights=[
     {
       label:`MH${run?.gameweek||'—'} xFP lideri`,
-      title:playerLabel(best),meta:`${best?.team||'—'} • en yüksek ortalama beklenti`,
+      title:playerLabel(best),meta:`${best?.team||'—'}`,
       val:Number(best?.projection?.xfp||0).toFixed(2),unit:'xFP',
       href:best?'/players/'+best.id:'/players',team:best?.team,
     },
     {
       label:`MH${run?.gameweek||'—'} fiyat / performans`,
-      title:playerLabel(value),meta:`${value?.team||'—'} • bütçe başına en güçlü verim`,
+      title:playerLabel(value),meta:`${value?.team||'—'}`,
       val:Number(value?.projection?.value_score||0).toFixed(2),unit:'xFP/m',
       href:value?'/players/'+value.id:'/players',team:value?.team,
     },
     {
-      label:`MH${run?.gameweek||'—'} takım beklenen fantezi puanı lideri`,
+      label:`MH${run?.gameweek||'—'} takım lideri`,
       title:teamXfpLeader?.name||'—',
-      meta:`${teamXfpLeader?.player_count||0} aktif oyuncu • takım beklenen fantezi puanı`,
+      meta:`${teamXfpLeader?.player_count||0} aktif oyuncu`,
       val:Number(teamXfpLeader?.total_xfp||0).toFixed(2),unit:'xFP',
       href:teamHref(teamXfpLeader?.name,teamXfpLeader?.id),team:teamXfpLeader?.name,
-    },
-{
-      label:'GELİŞMİŞ • Tavan analizi',
-      title:'İlk 25 ve P90',
-      meta:'yüksek skor adayları • gelişmiş dağılım',
-      val:'GELİŞMİŞ',unit:'analiz',
-      href:'/pricing',team:null,
     },
   ]
 
@@ -67,7 +60,7 @@ export default async function Home(){
         </div>
         <h1>{mySquad?.hasSquad
           ? <>Beklenen puan<br/><span>{Number(mySquad.xiXfp||0).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})} xFP</span></>
-          : <>Haftanın tahminleri<br/><span>Veriyi oku. Kararı sen ver.</span></>}</h1>
+          : <>Haftanın tahminleri</>}</h1>
         <div className="home-intro-actions" aria-label="Hızlı erişim">
           <Link href="/squad" className="cta home-cta-btn home-cta-primary">{mySquad?.hasSquad?'Kadromu aç':'Kadromu kur'} →</Link>
           <Link href="/players" className="secondary home-cta-btn home-cta-outline">Oyuncuları incele</Link>
@@ -87,20 +80,15 @@ export default async function Home(){
           <small>{h.meta}</small>
           <strong>{h.val} <em>{h.unit}</em></strong>
         </Link>)}
-        <div className="card spotlight-card home-status-card home-status-week">
-          <span>Yayınlanan hafta</span>
-          <b>MH{run?.gameweek||'—'}</b>
-          <small>{matchCount} maç • {playerCount} oyuncu • {simulationLabel} simülasyon{run?.is_preview?<><br/>MH{run.results_gameweek} puanları kapanış bekliyor.</>:null}</small>
-          <strong>{run?.is_preview?'Ön tahmin':'Canlı'} <em>model</em></strong>
-        </div>
         <div className={`card spotlight-card home-status-card home-status-ready ${sourceFresh?'fresh':'stale'}`}>
-          <span>Model & veri durumu</span>
-          <b>{run?.status==='ready'?'HAZIR':'Hazırlanıyor'}</b>
+          <span>Son güncelleme</span>
+          <b>{run?.status==='ready'?'Hazır':'Hazırlanıyor'}</b>
           <small>Sakatlık/ceza: {freshnessLabel}<br/>Kaynak {sourceUpdated} • model {modelUpdated}</small>
-          <strong>{sourceFresh?'Veri taze':'Tazelik kontrolü'} <em>uygunluk</em></strong>
+          <strong>{sourceFresh?'Güncel':'Tazelik kontrolü'}</strong>
         </div>
       </aside>
     </section>
+    {run?.is_preview?<p>MH{run.results_gameweek} puanları henüz kesinleşmedi.</p>:null}
 
 
 
@@ -116,7 +104,7 @@ export default async function Home(){
         <div className="home-decision-item home-decision-points">
           <span className="home-decision-label">İlk 11 + kaptan</span>
           <div className="home-decision-value"><strong>{Number(mySquad.xiXfp||0).toFixed(1)}</strong><span>xFP</span></div>
-          <p>Kaydedilmiş kadronun toplam beklentisi</p>
+          <p>Kaptan dahil</p>
         </div>
         <div className={'home-decision-item home-decision-risk'+(Number(mySquad.riskCount||0)>0?' has-risk':' is-clear')}>
           <span className="home-decision-label">Oynama riski</span>
@@ -135,67 +123,11 @@ export default async function Home(){
       </details>:null}
     </section>:null}
 
-    <section className="home-feature-section">
-      <div className="home-section-head">
-        <div><span className="eyebrow">MH{run?.gameweek||'—'} HIZLI BAKIŞ</span><h2>Bu hafta ne yapmalı?</h2></div>
-        <p>Önerilen kadroyu, kaptan adaylarını ve oyuncu uygunluğunu tek yerden karşılaştır.</p>
-      </div>
-      <div className="home-feature-grid">
-        <Link href="/squads" className="card home-feature-card">
-          <span className="home-feature-no">01</span>
-          <div><b>MH{run?.gameweek||'—'} kadro önerisi</b><p>Modelin dengeli Önerilen Kadro’su ve tavanı yüksek Agresif 11; ilk 11, yedek sırası ve kaptanıyla.</p></div>
-          <strong>Kadro önerileri <i>→</i></strong>
-        </Link>
-        <Link href="/players" className="card home-feature-card">
-          <span className="home-feature-no">02</span>
-          <div><b>MH{run?.gameweek||'—'} kaptan adayları</b><p>xFP, ilk 11 ihtimali ve beklenen dakikaya göre haftanın en güçlü kaptan seçeneklerini sırala.</p></div>
-          <strong>Oyuncu analizi <i>→</i></strong>
-        </Link>
-        <Link href="/availability" className="card home-feature-card">
-          <span className="home-feature-no">03</span>
-          <div><b>Sakatlık ve ceza listesi</b><p>Sakat, cezalı ve dönüş yapan oyuncuları transfer yapmadan önce kontrol et.</p></div>
-          <strong>Uygunluk durumu <i>→</i></strong>
-        </Link>
-      </div>
-    </section>
-
-    <section className="card home-model-guide">
-      <div className="home-guide-copy">
-        <span className="eyebrow">MODELİ NASIL OKUYACAKSIN?</span>
-        <h2>Tek sayıya değil,<br/><span>dağılıma bak.</span></h2>
-        <p><strong>xFP</strong> ortalama beklentiyi gösterir. <strong>P90</strong> ve <strong>İlk 25</strong> yüksek tavanı ve haftanın üst puan dilimine girme profilini anlatan gelişmiş üyelik katmanlarıdır.</p>
-        <Link href="/sss" className="home-guide-link">Metodolojiyi aç <span>→</span></Link>
-      </div>
-      <div className="home-guide-metrics">
-        <div><b>xFP</b><span>Beklenen fantezi puanı</span><small>Ortalama senaryo</small></div>
-        <div><b>xDakika</b><span>Beklenen oynama süresi</span><small>Rol + ilk 11 ihtimali</small></div>
-        <div><b>P90</b><span>Üst %10 puan eşiği</span><small>Tavan senaryosu</small></div>
-        <div><b>İlk 25</b><span>Üst dilime girme profili</span><small>Patlama ihtimali</small></div>
-      </div>
-    </section>
-
-    <section className="home-feature-section">
-      <div className="home-section-head">
-        <div><span className="eyebrow">ANALİZ MERKEZİ</span><h2>Karar akışın tek yerde.</h2></div>
-        <p>Oyuncudan maça, maçtan kadroya aynı veri zincirini takip et.</p>
-      </div>
-      <div className="home-feature-grid">
-        <Link href="/players" className="card home-feature-card">
-          <span className="home-feature-no">01</span>
-          <div><b>Oyuncu Analizleri</b><p>Tam ad, takım, rakip, rol, dakika, xFP, P90 ve gerçek haftalık performansı birlikte gör.</p></div>
-          <strong>Oyuncu havuzu <i>→</i></strong>
-        </Link>
-        <Link href="/teams" className="card home-feature-card">
-          <span className="home-feature-no">02</span>
-          <div><b>Takım Profilleri</b><p>Takım formu, xG/xGA, hücum kanalları, fikstür ve eşleşme etkisini aynı profilde incele.</p></div>
-          <strong>Takım analizleri <i>→</i></strong>
-        </Link>
-        <Link href="/squad" className="card home-feature-card">
-          <span className="home-feature-no">03</span>
-          <div><b>Benim Kadrom</b><p>15 oyuncunu kur, sahayı otomatik diz, kaptanı seç ve model kadronla farkları anında gör.</p></div>
-          <strong>Kadromu aç <i>→</i></strong>
-        </Link>
-      </div>
-    </section>
+    <nav className="quick-week" aria-label="Haftalık araçlar">
+      <Link href="/squads">Kadro önerileri →</Link>
+      <Link href="/availability">Sakatlık ve cezalar →</Link>
+      <Link href="/teams">Takımlar →</Link>
+      <Link href="/sss">Puan rehberi →</Link>
+    </nav>
   </div>
 }

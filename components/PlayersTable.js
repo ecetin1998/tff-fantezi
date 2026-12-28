@@ -142,16 +142,16 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
   const effectiveTotal=staticPool?localRows.length:total,effectivePage=staticPool?Math.max(1,Number(localFilters?.page||1)):page,effectivePageCount=staticPool?Math.max(1,Math.ceil(effectiveTotal/PAGE_SIZE)):pageCount
   const visiblePlayers=staticPool?(isVisitor?localRows.slice(0,15):localRows.slice((effectivePage-1)*PAGE_SIZE,effectivePage*PAGE_SIZE)):players
   const offset=(Math.max(1,Number(effectivePage||1))-1)*PAGE_SIZE
-
+  const [expanded,setExpanded]=useState(false)
   return <>
     {!isVisitor?<PlayerComparison key={runId||'none'} players={staticPool?pool:players} isPro={isPro} proReady={overlayReady}/>:null}
 
     {isPro&&!overlayReady&&!overlayError?<div className="table-summary" role="status" aria-live="polite">Gelişmiş P90 ve 6+ puan verileri yükleniyor...</div>:null}
     {isPro&&overlayError?<div className="alert error" role="alert">Gelişmiş P90 ve 6+ istatistikleri yüklenemedi.{overlayRequestId?' Hata kodu: '+overlayRequestId:''} <button type="button" onClick={()=>setOverlayRetry(n=>n+1)}>Yeniden dene</button></div>:null}
-    <div className="projection-legend">
-      Karar metrikleri: <b>İlk 11</b> + <b>xDk</b> oynama ihtimalini, <b>xFP</b> ortalama beklentiyi, <b>Tipik</b> en sık üç sonucun ağırlıklı ortalamasının en yakın tam sayıya yuvarlanmış hâlidir.
-      {isPro?<span> <b>P25/P90</b>, <b>6+</b>, <b>xG</b> ve <b>xA</b> Gelişmiş üyelik dağılım/üretim katmanlarıdır.</span>:<span> Puan dağılımı, 6+ ihtimali ve xG/xA detayları Gelişmiş üyelikte açılır.</span>}
-    </div>
+    <details className="flr-fold"><summary>İstatistikler ne anlama geliyor?</summary><div className="projection-legend">
+      <b>xFP</b> beklenen puan · <b>İlk 11</b> başlama olasılığı · <b>xDk</b> beklenen dakika · <b>Tipik</b> en sık üç puanın ağırlıklı ortalaması · <b>F/P</b> milyon başına beklenen puan.
+      {isPro?<span>P25 ve P90 puan dağılımının yüzdelikleri, 6+ en az altı puan alma olasılığı, xG beklenen gol, xA beklenen asist.</span>:null}
+    </div></details>
     {!isVisitor&&!isPro?<AccessGate
       compact
       tier="pro"
@@ -160,7 +160,7 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
       description="P25/P90 dağılımı, 6+ ihtimali, xG/xA ve gelişmiş rol analizi Gelişmiş üyelikte görünür."
     />:null}
 
-    <div className="table-summary">{isVisitor?<><b>İlk {visiblePlayers.length}</b> oyuncu • xFP sıralaması • tüm oyuncu havuzu ücretsiz üyelikle açılır</>:<><b>{effectiveTotal}</b> oyuncu • {isPro?'Gelişmiş analiz görünümü':'ücretsiz üye görünümü'}</>}</div>
+    <div className="flr-view"><span>{isVisitor?'İlk '+visiblePlayers.length+' oyuncu':effectiveTotal+' oyuncu'}</span><button type="button" aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Özet görünüm':'Tüm veriler'}</button></div>
     {!isVisitor?<div className="filters player-filters">
       <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Oyuncu, takım veya rakip ara..." aria-label="Oyuncu ara"/>
       <MultiSelectFilter ariaLabel="Takım filtreleri" placeholder="Tüm takımlar" searchable
@@ -169,7 +169,7 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
       <MultiSelectFilter ariaLabel="Mevki filtreleri" placeholder="Tüm mevkiler"
         options={[{value:'GK',label:'KL'},{value:'DEF',label:'DEF'},{value:'MID',label:'OS'},{value:'FWD',label:'FOR'}]}
         value={asMulti(activeFilters?.pos)} onChange={pos=>navigate({pos,page:1})}/>
-      <select className="mobile-sort-select" value={activeFilters?.sort||'xfp'} disabled={proMetricsPending} aria-busy={proMetricsPending?'true':undefined} title={proMetricsPending?'Gelişmiş P90 ve 6+ verileri yükleniyor':undefined} onChange={e=>navigate({sort:e.target.value,dir:'desc',page:1})}>
+      <select className="mobile-sort-select" value={activeFilters?.sort||'xfp'} disabled={proMetricsPending} aria-busy={proMetricsPending?'true':undefined} title={proMetricsPending?'Gelişmiş P90 ve 6+ verileri yükleniyor':undefined} onChange={e=>{if(['median','six','p90','value'].includes(e.target.value))setExpanded(true);navigate({sort:e.target.value,dir:'desc',page:1})}}>
         <option value="xfp">xFP'ye göre</option><option value="median">Tipik puana göre</option><option value="xi">İlk 11 ihtimaline göre</option><option value="minutes">Dakikaya göre</option>
         {isPro?<><option value="p90">P90'a göre</option><option value="six">6+ ihtimaline göre</option></>:null}
         <option value="points">Toplam puana göre</option><option value="value">F/P'ye göre</option><option value="price">Fiyata göre</option>
@@ -185,7 +185,7 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
             <div className="mobile-xfp"><strong>{num(p.projection?.xfp)}</strong><small>xFP</small><em>{num(p.total_points,0)} toplam puan · {num(p.price,1)}m</em></div>
           </div>
           {playerNote(p)?<div className="mobile-fixture"><em>{playerNote(p)}</em></div>:null}
-          <div className="mobile-player-metrics">
+          <div className="mobile-player-metrics" data-compact={!expanded}>
             <div><span>İlk 11</span><b>{pct(p.projection?.xi_probability)}</b></div>
             <div><span>xDakika</span><b>{num(p.projection?.x_minutes,0)}</b></div>
             <div><span>Tipik puan</span><b>{p.projection?.top3_weighted_avg==null?'—':Math.round(Number(p.projection.top3_weighted_avg))}</b></div>
@@ -196,7 +196,7 @@ export default function PlayersTable({players,total,page,pageCount,teams,filters
           </div>
         </Link>)}
       </div>
-      <div className="card table-wrap desktop-player-table"><table><thead><tr>
+      <div className="card table-wrap desktop-player-table"><table data-compact={!expanded}><thead><tr>
         <th className="rank-col">#</th>{head('name','Oyuncu')}{head('team','Takım')}{head('pos','Mevki')}{head('opp','Rakip')}<th>E/D</th>
         {head('price','Fiyat')}{head('points','Toplam Puan')}{head('xi','İlk 11')}{head('minutes','xDk')}{head('xfp','xFP')}{head('median','Tipik')}
         {isPro?<>{head('p25','P25')}{head('p90','P90')}{head('six','6+ %')}{head('xg','xG')}{head('xa','xA')}</>:null}{head('value','F/P')}
