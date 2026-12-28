@@ -51,15 +51,9 @@ export default async function Home(){
     <SignupSuccessDialog/>
     <section className="home-intro-layout">
       <div className="card home-intro-hero">
-        <div className="home-hero-kicker">
-          <span className="eyebrow">{mySquad?.hasSquad?'İlk 11 + kaptan':'Süper Lig'}</span>
-          <span className="home-live-pill">MH{run?.gameweek||'—'}{run?.is_preview?' ön tahmini':''}</span>
-        </div>
-        <h1 className="home-mobile-title">{mySquad?.hasSquad
-          ? <>Beklenen puan<br/><span>{Number(mySquad.xiXfp||0).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})} xFP</span></>
-          : <>Haftanın tahminleri</>}</h1>
         <div className="home-brand-block">
           <h1>Fantezi Lig Rehberi</h1>
+          <span className="home-live-pill">MH{run?.gameweek||'—'}{run?.is_preview?' ön tahmini':''}</span>
           <p>Veriyi oku.<br/>Kararı sen ver.</p>
         </div>
         <div className="home-intro-actions" aria-label="Hızlı erişim">

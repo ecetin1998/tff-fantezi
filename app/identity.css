@@ -73,7 +73,6 @@
   .home-intro-hero::before,.home-intro-hero::after { content: none !important }
   .home-intro-hero :is(h1,h1 span,.eyebrow,.home-live-pill) { color: white !important }
   .home-brand-block p { color: #d1e4ff !important; font-weight: 500 !important; letter-spacing: -.02em }
-  .home-hero-kicker .eyebrow { font-size: 12px !important; letter-spacing: .07em !important }
   .home-live-pill { background: #ffffff17 !important; border: 1px solid #ffffff45 !important }
   .home-intro-actions .home-cta-btn {
     border-radius: 10px !important;
@@ -99,9 +98,9 @@
     .home-intro-hero::before {
       content: "" !important;
       position: absolute !important;
-      inset: 8% 4% auto auto !important;
+      inset: 12% 4% auto auto !important;
       width: 43% !important;
-      height: 56% !important;
+      height: 50% !important;
       background: url('/flr-formation.svg') center / contain no-repeat !important;
       border-radius: 0 !important;
       transform: none !important;
