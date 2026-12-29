@@ -178,8 +178,7 @@
   .desktop-more [aria-expanded=true] .more-caret { transform: rotate(180deg) }
 
   /* The squad, home leaders and player analysis share teamCssVars. */
-  main .home-highlight-grid .team-accent-card,
-  main .mobile-player-card.team-accent-card {
+  main .home-highlight-grid .team-accent-card {
     background:
       linear-gradient(90deg,var(--club1),var(--club1)) left top / 4px 50% no-repeat,
       linear-gradient(90deg,var(--club2),var(--club2)) left bottom / 4px 50% no-repeat,
@@ -190,21 +189,12 @@
     border-color: color-mix(in srgb,var(--club1) 18%,#e4e9f0) !important;
   }
   main .home-highlight-grid .team-accent-card { padding-inline-start: 16px !important }
-  main .mobile-player-card.team-accent-card .mobile-player-name b,
-  main .mobile-player-card.team-accent-card .mobile-xfp,
-  main .mobile-player-card.team-accent-card .mobile-xfp :is(strong,small,em),
-  main .desktop-player-table .team-player-row .team-player-link b {
-    color: var(--clubText) !important;
-  }
-  main .mobile-player-card.team-accent-card .mobile-player-name > span { color: #354459 !important }
-  main .mobile-player-card.team-accent-card :is(.mobile-xfp,.mobile-player-metrics > div) {
-    background: rgb(255 255 255 / 76%) !important;
-  }
+  main .mobile-player-card.team-accent-card,
   main .desktop-player-table .team-player-row > td:nth-child(2) {
-    background:
-      linear-gradient(var(--club1),var(--club1)) left top / 4px 50% no-repeat,
-      linear-gradient(var(--club2),var(--club2)) left bottom / 4px 50% no-repeat,
-      linear-gradient(110deg,color-mix(in srgb,var(--club1) 13%,white),color-mix(in srgb,var(--club2) 8%,white)) !important;
+    background-image: linear-gradient(to bottom,var(--club1) 50%,var(--club2) 50%) !important;
+    background-position: left center !important;
+    background-size: 4px 100% !important;
+    background-repeat: no-repeat !important;
   }
   .home-highlight-grid .team-accent-card > :is(b,strong) { color: var(--clubText) !important }
   .home-highlight-grid .team-accent-card > :is(span,small),
