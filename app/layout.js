@@ -1,6 +1,6 @@
 import './identity.css'
 import './globals.css'
-import { Inter, Poppins, Teko } from 'next/font/google'
+import { Inter, Poppins } from 'next/font/google'
 import siteShell from '@/components/SiteShell.module.css'
 import premiumViews from '@/components/PremiumViews.module.css'
 import dataViews from '@/components/DataViews.module.css'
@@ -13,9 +13,8 @@ import JsonLd from '@/components/JsonLd'
 
 const inter=Inter({subsets:['latin','latin-ext'],variable:'--flr-inter',display:'swap'})
 const poppins=Poppins({weight:['600','700'],subsets:['latin','latin-ext'],variable:'--flr-poppins',display:'swap',preload:false})
-const teko=Teko({weight:'500',subsets:['latin'],variable:'--flr-teko',display:'swap',preload:false})
 
-const cssScopes=[inter.variable,poppins.variable,teko.variable,siteShell.scope,premiumViews.scope,dataViews.scope,managerCards.scope,brandTheme.scope,skyBlueTheme.scope,layoutAudit.scope].join(' ')
+const cssScopes=[inter.variable,poppins.variable,siteShell.scope,premiumViews.scope,dataViews.scope,managerCards.scope,brandTheme.scope,skyBlueTheme.scope,layoutAudit.scope].join(' ')
 
 const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://fanteziligrehberi.com'
 export const metadata={

@@ -13,7 +13,7 @@
   html, body { background: var(--paper) !important }
   body, button, input, textarea, select { font-family: var(--font-ui) !important }
   body { color: var(--ink) !important; -webkit-font-smoothing: antialiased }
-  main :is(h1,h2,h3), .home-highlight-grid b {
+  main :is(h1,h2,h3,h4,h5,h6) {
     font-family: var(--flr-poppins),var(--font-ui) !important;
     font-weight: 600 !important;
     letter-spacing: -.028em !important;
@@ -21,6 +21,38 @@
   main h1 { font-weight: 700 !important; letter-spacing: -.04em !important }
   main :is(table,.mobile-player-metrics,.match-team-xfp-strip,.spotlight-card,.home-hero-mini) {
     font-variant-numeric: tabular-nums;
+  }
+  /* Keep inherited text predictable across legacy component themes. */
+  :where(main,header,footer,nav) :where(a,button,summary,label,th,td,span,small,em,b,strong) {
+    font-family: var(--font-ui) !important;
+  }
+  main :is(h1,h2,h3,h4,h5,h6) :is(a,span,b,strong,em) {
+    font-family: inherit !important;
+    font-weight: inherit !important;
+  }
+  main h1:not(.home-brand-block h1) { font-size: clamp(22px,2.2vw,32px) !important; line-height: 1.2 !important }
+  main h2 { font-size: clamp(17px,1.55vw,21px) !important; line-height: 1.3 !important }
+  main h3 { font-size: 16px !important; line-height: 1.3 !important }
+  main :where(button,summary,label,th,.cta,.secondary,.eyebrow,.pos,.match-profile-pill,.matchup-pill,.weekly-rank,.mobile-xfp em,.mobile-xfp small,.outcome-bar span,.outcome-bar small,.match-card-top span,.match-date-label,.home-live-pill,.mobile-bottom-nav b) {
+    font-weight: 600 !important;
+  }
+  main :where(.muted,.cell-note,.mobile-player-name > span,.match-fantasy-note) { font-weight: 500 !important }
+  main :where(b,strong) { font-weight: 700 !important }
+  main :is(.home-highlight-grid b,.mobile-player-name b,.player-link b,.match-team-link b,.pitch-player b,.readonly-pitch-player b,.my-pitch-player b,.match-date-label b) {
+    font-weight: 600 !important;
+    letter-spacing: -.018em !important;
+  }
+  main :is(.outcome-bar,.mobile-xfp,.mobile-player-metrics,.match-team-xfp-strip,table) :is(b,strong,td,th) {
+    font-variant-numeric: tabular-nums !important;
+  }
+  .mobile-bottom-nav b { font-weight: 600 !important }
+  @media (min-width: 901px) {
+    main .desktop-player-table { overflow-x: auto !important }
+    main .desktop-player-table :is(th,td,th button,td .player-link,td .team-table-link) {
+      font-size: 12px !important;
+      line-height: 1.4 !important;
+    }
+    main .desktop-player-table :is(.cell-note,.pos) { font-size: 11px !important }
   }
   .topbar,.mobile-bottom-nav {
     background: #fff !important;
@@ -39,7 +71,7 @@
     border: 1px solid var(--border-sky) !important;
   }
   main :is(.mobile-player-name b,.weekly-mobile-player-name,.player-link,.match-team-link) {
-    font-weight: 650 !important;
+    font-weight: 600 !important;
     letter-spacing: -.018em !important;
   }
   .mobile-player-metrics > div { border-radius: 7px !important; background: #f3f6fb !important }
@@ -53,7 +85,7 @@
   main table thead th {
     background-color: #ecf1f8 !important;
     color: #354b6a !important;
-    font-weight: 650 !important;
+    font-weight: 600 !important;
     letter-spacing: .012em !important;
   }
   main .table-wrap tbody tr:nth-child(even) { background-color: #f8fafd }
@@ -81,13 +113,13 @@
   }
   .home-intro-actions .home-cta-outline { background: #ffffff12 !important; color: #fff !important; border: 1px solid #ffffff50 !important }
   .home-intro-actions .home-cta-primary { background: #fff !important; color: #103987 !important; border: 1px solid white !important }
-  .home-highlight-grid .spotlight-card > span { color: #516886 !important; font-weight: 650 !important; letter-spacing: .055em !important }
+  .home-highlight-grid .spotlight-card > span { color: #516886 !important; font-weight: 600 !important; letter-spacing: .055em !important }
   .home-highlight-grid .spotlight-card > small { color: var(--steel) !important }
-  .home-highlight-card > strong,.home-hero-mini b {
-    font-family: var(--flr-teko),var(--font-ui) !important;
-    font-size: 28px !important;
-    font-weight: 500 !important;
-    line-height: 1 !important;
+  .home-highlight-card > strong {
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    letter-spacing: -.035em !important;
+    line-height: 1.15 !important;
   }
   .home-highlight-card > strong { color: #154ac0 !important }
   .home-highlight-card > strong em { font: 600 11px var(--font-ui) !important; color: #536885 !important }
