@@ -1,5 +1,6 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2"
 import {assessAvailabilityCoverage,crossTeamIdentitySupported} from "./coverage.mjs"
+import {reviewPrimaryZero} from "./secondarySources.mjs"
 import {SECONDARY_URL,parseWmrAvailability,matchSupplementaryPlayer,verifyWmrSuspension} from "./secondarySources.mjs"
 import {classifyPlayedFixtureBan} from "./suspensionWeek.mjs"
 
@@ -684,6 +685,12 @@ Deno.serve(async(req:Request)=>{
       const w=await sb.from("scout_verified_disciplinary_cases").upsert(futureCases,{
         onConflict:"season,player_id,offense_gameweek",ignoreDuplicates:true})
       if(w.error)throw w.error
+    }
+
+    for(const [id,row] of next){
+      const fixture=fixturesByTeam.get(Number(activePlayerTeam.get(id)))
+      next.set(id,reviewPrimaryZero(row,secondaryById.get(id),seasonCards.get(id),
+        officialCardEvidence.get(id)||highlightlyCardEvidence.get(id),fixture?.kickoff_at||fixture?.match_date))
     }
 
     const comparable=(r:any)=>JSON.stringify([

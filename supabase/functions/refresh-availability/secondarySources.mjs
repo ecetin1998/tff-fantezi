@@ -96,3 +96,21 @@ export function verifyWmrSuspension({
     return {verified:true,reason:"source_plus_last_match_red"};
   return {verified:false,reason:"independent_card_proof_missing"};
 }
+
+/** Apply after fixture and official overrides, before projection drift checks. */
+export function reviewPrimaryZero(row, secondary, yellows, last, kickoff) {
+  if (row.detail_source_label !== 'availability_primary' || row.availability_probability !== 0) return row;
+  const ban = row.availability_type === 'suspensions';
+  if (!ban && row.availability_type !== 'injuries') return row;
+  const day = String(kickoff || '').slice(0,10);
+  const supported = secondary?.verified === true && secondary.availability_type === row.availability_type &&
+    /^\d{4}-\d{2}-\d{2}$/.test(day) && (!secondary.source_start || secondary.source_start <= day) &&
+    (!secondary.source_return || secondary.source_return > day);
+  if (supported) return row;
+  if (ban && Number.isInteger(yellows) && yellows >= 4 && yellows % 4 === 0 && last?.yellow > 0 && !last.red) {
+    return {...row, detail_source_label:'availability_multi_source_verified'};
+  }
+  const reason = (ban ? 'Ceza doğrulanamadı' : 'Tek kaynakta sakatlık bildirimi') + ': ' + (row.source_reason || row.reason || 'belirsiz');
+  return {...row, availability_type:'risk', availability_probability:0.5, reason, canonical_reason:reason,
+    suspension_fixture:null, suspension_end:null, detail_source_label:'availability_primary_unconfirmed'};
+}

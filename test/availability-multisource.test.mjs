@@ -110,3 +110,18 @@ test("public availability reasons translate internal English tokens without alte
   assert.match(row.canonical_reason,/availability/);
   assert.doesNotMatch(availabilityReason({canonical_reason:"Availability kontrolü"}),/\bavailability\b/i);
 });
+
+test("a single provider cannot remove a player without corroboration",async()=>{
+  const {reviewPrimaryZero:check}=await import('../supabase/functions/refresh-availability/secondarySources.mjs');
+  const row={availability_type:'suspensions',availability_probability:0,detail_source_label:'availability_primary'};
+  assert.equal(check(row,null,1,{yellow:1},fixture).availability_type,'risk');
+  assert.equal(check(row,null,4,{yellow:1},fixture).availability_probability,0);
+  assert.equal(check(row,null,4,{yellow:0},fixture).availability_probability,0.5);
+  const injury={...row,availability_type:'injuries'};
+  const proof={verified:true,availability_type:'injuries'};
+  assert.equal(check(injury,null,4,{yellow:1},fixture).availability_type,'risk');
+  assert.equal(check(injury,proof,0,null,fixture),injury);
+  assert.equal(check(injury,{...proof,source_return:'2026-11-21'},0,null,fixture).availability_type,'risk');
+  const official={...row,detail_source_label:'tff_official_disciplinary_verdict'};
+  assert.equal(check(official,null,0,null,fixture),official);
+});
