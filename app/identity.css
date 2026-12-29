@@ -45,7 +45,7 @@
   main :is(.outcome-bar,.mobile-xfp,.mobile-player-metrics,.match-team-xfp-strip,table) :is(b,strong,td,th) {
     font-variant-numeric: tabular-nums !important;
   }
-  main :is(.match-date-label em,.match-team-block > span,.match-fantasy-meta small,.match-fantasy-meta em,.match-fantasy-note span,.recommendation-preview-list span,.recommendation-preview-list b) {
+  main :is(.match-date-label em,.match-team-block > span,.match-fantasy-meta small,.match-fantasy-meta em,.match-team-xfp-side small,.match-team-xfp-side em,.match-fantasy-note span,.recommendation-preview-list span,.recommendation-preview-list b) {
     font-weight: 600 !important;
   }
   .mobile-bottom-nav b { font-weight: 600 !important }
