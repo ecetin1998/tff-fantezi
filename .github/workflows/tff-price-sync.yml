@@ -1,43 +1,87 @@
 name: TFF price sync
 on:
+  schedule:
+    - cron: '30 7,13,19 * * *'
   workflow_dispatch:
   push:
     branches: [main]
     paths: ['.github/workflows/tff-price-sync.yml']
-permissions:
-  contents: read
+permissions: {}
 concurrency:
   group: tff-price-sync
   cancel-in-progress: false
 jobs:
   prices:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      pending: ${{ steps.sync.outputs.pending }}
+      verify: ${{ steps.sync.outputs.verify }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check statistics access
+      - name: Check OIDC and Supabase access
         run: |
-          npm install --prefix "$RUNNER_TEMP/tff" --ignore-scripts playwright@1.56.1
-          export NODE_PATH="$RUNNER_TEMP/tff/node_modules"
-          node <<'JS'
-          const {chromium}=require('playwright');
-          (async()=>{
-            const browser=await chromium.launch({channel:'chrome'});
-            try {
-              const page=await browser.newPage();
-              const response=await page.goto('https://tfffantezilig.com/istatistikler',{waitUntil:'domcontentloaded'});
-              console.log('HTTP',response.status());
-              await page.getByRole('button',{name:'Sonraki'}).waitFor({timeout:8000}).catch(()=>{});
-              const body=await page.locator('body').innerText();
-              console.log('prices',body.split('₺').length-1,'pagination',body.match(/1 \/ \d+/)?.[0],'login',/Giriş Yap|Üye Girişi/i.test(body));
-              if(!body.includes('₺')){
-                if(await page.getByText('Giriş Yap',{exact:true}).count())await page.getByText('Giriş Yap',{exact:true}).first().click();
-                await page.locator('input:visible').first().waitFor({timeout:8000}).catch(()=>{});
-                console.log('form',new URL(page.url()).pathname,JSON.stringify(await page.locator('input:visible').evaluateAll(xs=>xs.map(x=>[x.type,x.placeholder]))));
-              }
-              if(!body.includes('₺')||!body.includes('Sonraki'))throw Error('Statistics unavailable');
-            } finally {await browser.close()}
-          })();
-          JS
+          cat > "$RUNNER_TEMP/price-api" <<'SH'
+          set -euo pipefail
+          jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=flr-price-sync" | jq -er .value)
+          echo "::add-mask::$jwt" >&2
+          curl --fail-with-body -sS --max-time 60 -H "Authorization: Bearer $jwt" -H 'Content-Type: application/json' --data-binary "@$1" https://nnoagjayvrwyjtizhnfz.supabase.co/functions/v1/flr-price-sync
+          SH
+          echo '{"verify":true,"week":17,"since":"2100-01-01"}' > probe.json
+          bash "$RUNNER_TEMP/price-api" probe.json | jq -e 'has("published")'
+      - run: npm install --prefix "$RUNNER_TEMP/tff" --ignore-scripts playwright@1.56.1
+      - name: Read only TFF statistics
+        env:
+          TFF_EMAIL: ${{ secrets.TFF_EMAIL }}
+          TFF_PASSWORD: ${{ secrets.TFF_PASSWORD }}
+        run: NODE_PATH="$RUNNER_TEMP/tff/node_modules" node scripts/tff-prices.cjs
+      - id: sync
+        run: |
+          set -eo pipefail
+          since=$(date -u +%FT%TZ)
+          bash "$RUNNER_TEMP/price-api" prices.json | tee result.json
+          echo "pending=$(jq -r .pending result.json)" >> "$GITHUB_OUTPUT"
+          echo "verify=$(jq -c --arg since "$since" '{verify:true,week,base,$since}' result.json)" >> "$GITHUB_OUTPUT"
+  model:
+    needs: prices
+    if: needs.prices.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: write
+      id-token: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERIFY: ${{ needs.prices.outputs.verify }}
+    steps:
+      - name: Dispatch weekly model and verify a new published 50K
+        run: |
+          set -euo pipefail
+          published(){
+            jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=flr-price-sync" | jq -er .value)
+            echo "::add-mask::$jwt"
+            curl -fsS -H "Authorization: Bearer $jwt" -H 'Content-Type: application/json' -d "$VERIFY" https://nnoagjayvrwyjtizhnfz.supabase.co/functions/v1/flr-price-sync | jq -e '.published == true'
+          }
+          flow=weekly-model-lifecycle.yml
+          for i in {1..36}; do
+            busy=$(gh run list -w "$flow" -b main --json status --jq '[.[]|select(.status!="completed")]|length')
+            if [ "$busy" = 0 ]; then break; fi
+            sleep 30
+          done
+          test "$busy" = 0
+          if published; then exit 0; fi
+          gh workflow run "$flow" --ref main
+          for i in {1..38}; do
+            sleep 30
+            if published; then exit 0; fi
+          done
+          echo "::error::No new current 50K confirmed. Pending scan retained."
+          exit 1
