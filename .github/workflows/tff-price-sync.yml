@@ -29,9 +29,14 @@ jobs:
               const page=await browser.newPage();
               const response=await page.goto('https://tfffantezilig.com/istatistikler',{waitUntil:'domcontentloaded'});
               console.log('HTTP',response.status());
-              await page.getByRole('button',{name:'Sonraki'}).waitFor({timeout:30000}).catch(()=>{});
+              await page.getByRole('button',{name:'Sonraki'}).waitFor({timeout:8000}).catch(()=>{});
               const body=await page.locator('body').innerText();
               console.log('prices',body.split('₺').length-1,'pagination',body.match(/1 \/ \d+/)?.[0],'login',/Giriş Yap|Üye Girişi/i.test(body));
+              if(!body.includes('₺')){
+                if(await page.getByText('Giriş Yap',{exact:true}).count())await page.getByText('Giriş Yap',{exact:true}).first().click();
+                await page.locator('input:visible').first().waitFor({timeout:8000}).catch(()=>{});
+                console.log('form',new URL(page.url()).pathname,JSON.stringify(await page.locator('input:visible').evaluateAll(xs=>xs.map(x=>[x.type,x.placeholder]))));
+              }
               if(!body.includes('₺')||!body.includes('Sonraki'))throw Error('Statistics unavailable');
             } finally {await browser.close()}
           })();
