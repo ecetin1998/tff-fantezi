@@ -1,0 +1,38 @@
+name: TFF price sync
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tff-price-sync.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tff-price-sync
+  cancel-in-progress: false
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check statistics access
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tff" --ignore-scripts playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/tff/node_modules"
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome'});
+            try {
+              const page=await browser.newPage();
+              const response=await page.goto('https://tfffantezilig.com/istatistikler',{waitUntil:'domcontentloaded'});
+              console.log('HTTP',response.status());
+              await page.getByRole('button',{name:'Sonraki'}).waitFor({timeout:30000}).catch(()=>{});
+              const body=await page.locator('body').innerText();
+              console.log('prices',body.split('₺').length-1,'pagination',body.match(/1 \/ \d+/)?.[0],'login',/Giriş Yap|Üye Girişi/i.test(body));
+              if(!body.includes('₺')||!body.includes('Sonraki'))throw Error('Statistics unavailable');
+            } finally {await browser.close()}
+          })();
+          JS
