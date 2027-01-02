@@ -11,6 +11,9 @@ export async function middleware(request){
     target.search=request.nextUrl.search
     return NextResponse.redirect(target,301)
   }
+  // OpenNext can invoke the host matcher on the apex domain too.
+  const path=request.nextUrl.pathname.replace(/\/+$/, '')
+  if(path!=='/backtest'&&path!=='/model-health')return NextResponse.next()
   let response=NextResponse.next()
   const supabase=createServerClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
     cookies:{
