@@ -50,7 +50,7 @@ const ruleFaqs=[
 const quickStart=[
   ['1','Adayları bul','Oyuncu Analizi’nde xFP, İlk 11, xDakika ve tavan metrikleriyle oyuncu havuzunu daralt.'],
   ['2','Eşleşmeyi kontrol et','Maç Tahminleri ve Takım Analizi’nde rakip xG, galibiyet/gol yememe ihtimali ile hücum-savunma eşleşmesini birlikte oku.'],
-  ['3','Kadroyu kur','Kadro Önerileri’ndeki Önerilen ve Agresif 11’i referans al; sonra Benim Kadrom’da 15 kişilik takımını düzenle.'],
+  ['3','Kadroyu kur','Kadro Önerileri’ndeki Önerilen ve Tipik Puan 11’i referans al; sonra Benim Kadrom’da 15 kişilik takımını düzenle.'],
 ]
 
 const menuItems=[
@@ -58,8 +58,8 @@ const menuItems=[
   ['/players', 'Oyuncu Analizi', 'Aktif oyuncuları xFP, İlk 11, xDakika, P25/P90, 6+ ihtimali, xG, xA, fiyat ve toplam puan gibi metriklerle karşılaştırırsın.'],
   ['/points', 'Fantezi Puanları', 'Kesinleşen haftalık fantezi puanlarını, toplam puanı ve oyuncuların hafta hafta formunu incelersin. 0 dakika oynanan maçlar oynadığı-maç ortalamalarını bozmaz.'],
   ['/matches', 'Maç Tahminleri', 'Takımların bu haftaki xG/rakip xG görünümünü, Ev sahibi-Beraberlik-Deplasman olasılıklarını ve fantezi açısından maç profilini görürsün.'],
-  ['/squads', 'Kadro Önerileri', 'Modelin dengeli Önerilen Kadro’sunu ve daha yüksek tavanı hedefleyen Agresif 11’i; ilk 11, yedek, kaptan ve xFP ile birlikte görürsün.'],
-  ['/squad', 'Benim Kadrom', 'Hesabınla 15 oyunculuk, 100m bütçeli takımını kurar; ilk 11, yedek sırası, kaptan ve yardımcı kaptan seçimlerini yönetirsin.'],
+  ['/squads', 'Kadro Önerileri', 'Modelin dengeli Önerilen Kadro’sunu ve en sık üç puanın ağırlıklı ortalamasını en yükseğe çıkaran Tipik Puan 11’i; ilk 11, yedek, kaptan ve xFP ile birlikte görürsün.'],
+  ['/squad', 'Benim Kadrom', 'Hesabınla 15 oyunculuk, 100m bütçeli takımını kurar; ilk 11, yedek sırası, kaptan seçimini yönetirsin.'],
   ['/teams', 'Takım Analizi', 'Takımları haftanın rakibi, ev/deplasman, bu hafta xG, rakip xG, galibiyet, gol yememe, takım toplam xFP ve hücum/savunma eşleşmesine göre karşılaştırır ve filtrelersin.'],
   ['/availability', 'Sakatlık / Ceza Durumu', 'Sakat, cezalı, dönüş yapan veya oynama ihtimali düşen oyuncuların güncel uygunluk durumunu takip edersin.'],
   ['/roles', 'Rol & Dakika Takibi', 'İlk 11 ve dakika rolü yükselen/düşen oyuncuları, son maçlardaki kullanım değişimiyle birlikte görürsün.'],
@@ -96,19 +96,19 @@ const faqs=[
   ['P90 neden xFP’den çok daha yüksek olabilir?', 'xFP ortalama beklentiyi, P90 ise yüksek tavan senaryosunu gösterir. Özellikle gol/asist potansiyeli yüksek fakat sonucu değişken oyuncularda P90 ile xFP arasında büyük fark olması normaldir.'],
   ['P90, oyuncunun 90 dakika başına puanı mı?', 'Hayır. Sitedeki P90 bir yüzdelik dağılım metriğidir; model simülasyonlarında üst tavan bölgesine giriş eşiğini ifade eder.'],
   ['Menajer kartları sitede nasıl çalışır?', 'Gelişmiş üyelikte Kadro Önerileri ve Benim Kadrom ekranlarından haftanın kartını seçebilirsin. Tripleks ve Dört Dörtlük kaptan puan çarpanını değiştirir; Tüm Takım Sahaya yedekleri puana dahil eder; Hücum 15 kişilik kadro dağılımını 2 KL / 3 DEF / 5 OS / 5 FOR yapar, haftalık bütçeyi 105m’ye çıkarır ve bu kadroyla kurulabilen dizilişleri açar; Limitsiz Bütçe bütçe sınırını kaldırır. Seçilen kart haftalık kadro kaydına eklenir.'],
-  ['Önerilen Kadro ile Agresif 11 arasındaki fark nedir?', 'Önerilen Kadro daha dengeli biçimde yüksek beklenen puanı ve risk dağılımını hedefler. Agresif 11 ise xFP tabanını çok bozmadan daha yüksek tavan senaryosuna yönelir; P90 ve yüksek skor potansiyeline daha fazla ağırlık verir.'],
-  ['Neden daha düşük xFP’li bir oyuncu Agresif 11’de olabilir?', 'Agresif 11 yalnız ortalama xFP’yi maksimize etmez. Üst senaryo potansiyeli, P90, gol/asist tavanı ve kaptanlık tavanı daha fazla önem kazanır. Bu nedenle ortalaması biraz düşük ama tavanı güçlü bir oyuncu seçilebilir.'],
+  ['Önerilen Kadro ile Tipik Puan 11 arasındaki fark nedir?', 'Önerilen Kadro beklenen puanı (xFP) esas alır. Tipik Puan 11, her oyuncunun en sık aldığı üç puanın görülme sıklığıyla ağırlıklandırılmış ortalamalarının toplamını en yükseğe çıkarır.'],
+  ['Neden daha düşük xFP’li bir oyuncu Tipik Puan 11’de olabilir?', 'Nadir yüksek puanlar xFP’yi yükseltebilir. Tipik Puan 11’de yalnızca en sık görülen üç puan hesaba katılır.'],
   ['Hücumcu bekler ve farklı rolde oynayan oyuncular nasıl değerlendiriliyor?', 'Fantezi pozisyonu ile gerçek saha rolü aynı şey değildir. Model; bek, kanat bek, hibrit kanat, ileri çıkan savunmacı veya pozisyon dışı kullanılan oyuncuların takım hücum payını, xG/xA potansiyelini, dakika rolünü ve rakip eşleşmesini ayrı sinyaller olarak işler.'],
   ['Takım Analizi sayfasını nasıl okumalıyım?', 'Önce takımın bu haftaki rakibini ve ev/deplasman durumunu gör. Ardından Bu hafta xG ve Rakip xG ile maçın yönünü, Galibiyet ve gol yememe ihtimaliyle olasılık profilini, Toplam xFP ile oyuncu havuzunun genel fantezi potansiyelini değerlendir. Hücum ve Savunma eşleşmesi rozetleri bu yorumu ayrı ayrı özetler.'],
   ['Hücum ve savunma eşleşmesindeki “Avantajlı” ne demek?', 'Bu etiket tek başına takımın maçı kazanacağı anlamına gelmez. Hücum etiketi takımın rakip savunmasına karşı üretim koşullarını; savunma etiketi ise rakibin hücumuna karşı gol yememe/savunma koşullarını özetler.'],
   ['Bu hafta xG ile Rakip xG neden ayrı?', 'Bu hafta xG takımın beklenen hücum üretimini, Rakip xG ise karşı takımın beklenen üretimini gösterir. İkisini birlikte okumak hem hücumcular hem de kaleci/defans seçimleri için daha anlamlıdır.'],
   ['Sakat veya cezalı oyuncu neden bazen listede görünüyor?', 'Oyuncu havuzunda bulunması ile o hafta puan üretmesi farklı şeylerdir. Oynayamayacağı doğrulanan oyuncuların uygunluk ve dakika beklentisi düşürülür; kesin yok durumunda model pozitif xFP üretmemelidir. Dönüş yapan oyuncular ise dakika ve ilk 11 rolü yeniden dağıtılarak hesaba alınır.'],
   ['0 dakika oynanan maçlar oyuncu ortalamasını düşürüyor mu?', 'Haftalık fantezi performansında oyuncunun hiç süre almadığı 0 dakikalık maçlar, oynadığı-maç bazlı form ortalamalarında dışarıda tutulur. Böylece yedek kaldığı bir hafta sahadaki performans ortalamasını yapay biçimde aşağı çekmez.'],
-  ['Kadro Önerileri ile Benim Kadrom arasındaki fark nedir?', 'Kadro Önerileri modelin otomatik oluşturduğu kadroları gösterir. Benim Kadrom ise hesabına bağlı kendi 15 kişilik takımını kurduğun, ilk 11 ve yedekleri yerleştirdiğin, kaptan/yardımcı kaptan seçtiğin kişisel çalışma alanıdır.'],
+  ['Kadro Önerileri ile Benim Kadrom arasındaki fark nedir?', 'Kadro Önerileri modelin otomatik oluşturduğu kadroları gösterir. Benim Kadrom ise hesabına bağlı kendi 15 kişilik takımını kurduğun, ilk 11 ve yedekleri yerleştirdiğin, kaptan seçtiğin kişisel çalışma alanıdır.'],
   ['Maç Tahminlerinde xG ve Ev sahibi/Beraberlik/Deplasman ne anlatıyor?', 'xG takımların üretmesi beklenen gol kalitesini; üçlü olasılık barı ise ev sahibi galibiyeti, beraberlik ve deplasman galibiyeti ihtimallerini gösterir. Bunlar kesin skor iddiası değil, olasılık dağılımının özetidir.'],
   ['Model hangi veriyi kullanıyor?', 'Model; güncel sezon performansı, takım hücum-savunma profili, oyuncu rolü ve dakika beklentisi, ilk 11 ihtimali, sakatlık/ceza durumu, fikstür, ev-deplasman, geçmiş fantezi çıktıları ve oyuncunun takım içindeki gol/asist payı gibi sinyalleri birlikte değerlendirir.'],
   ['Tahminler ne zaman güncelleniyor?', 'Yayındaki model yalnız yeni veri ve model zinciri gerekli kalite kontrollerini geçtiğinde değiştirilir. Yeni aday sürüm veri bütünlüğü ve kalite kontrollerinden geçer; başarısız olursa önceki çalışan sürüm korunur.'],
-  ['Siteyi kullanmak için hesap açmak gerekiyor mu?', 'Hayır. Ziyaretçi olarak Oyuncu Analizi’nde xFP’ye göre ilk 15 oyuncuyu ve Maç Tahminleri’nde haftanın öne çıkan tek maçını görebilirsin. Ücretsiz hesap açınca tüm temel oyuncu havuzu, filtreler, tüm maç tahminleri ve Benim Kadrom açılır. Gelişmiş üyelik ise P25/P90, 6+ ihtimali, xG/xA, gelişmiş rol-dakika, Agresif 11 ve menajer kartı optimizasyonu gibi ileri analizleri açar.'],
+  ['Siteyi kullanmak için hesap açmak gerekiyor mu?', 'Hayır. Ziyaretçi olarak Oyuncu Analizi’nde xFP’ye göre ilk 15 oyuncuyu ve Maç Tahminleri’nde haftanın öne çıkan tek maçını görebilirsin. Ücretsiz hesap açınca tüm temel oyuncu havuzu, filtreler, tüm maç tahminleri ve Benim Kadrom açılır. Gelişmiş üyelik ise P25/P90, 6+ ihtimali, xG/xA, gelişmiş rol-dakika, Tipik Puan 11 ve menajer kartı optimizasyonu gibi ileri analizleri açar.'],
   ['Gelişmiş üyelik şu anda aktif ücretli üyelik mi?', 'Deneme döneminde temel özellikler ücretsizdir. Gelişmiş üyelik için hedef özellikler ve hedef fiyat gösteriliyor; şu anda ücretli satış yerine gelişmiş üyelik talebi bekleme listesi üzerinden ölçülüyor.'],
 ]
 
@@ -151,7 +151,7 @@ export default function FAQPage(){
       <div className="faq-hero-copy">
         <span className="eyebrow">SSS & FANTEZİ FUTBOL REHBERİ</span>
         <h1>Fantezi Lig nasıl oynanır? Kurallar, puanlama ve SSS</h1>
-        <p>Kadro, bütçe, kaptan, transfer ve puanlama kurallarından xFP’ye, P90’a ve Agresif 11’e kadar Fantezi Lig Rehberi’ni doğru okumak için tek rehber.</p>
+        <p>Kadro, bütçe, kaptan, transfer ve puanlama kurallarından xFP’ye, P90’a ve Tipik Puan 11’e kadar Fantezi Lig Rehberi’ni doğru okumak için tek rehber.</p>
         <div className="faq-hero-meta">
           <span><b>{ruleFaqs.length}</b> kural sorusu</span>
           <span><b>{glossary.length}</b> terim</span>

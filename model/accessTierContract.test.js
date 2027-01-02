@@ -41,7 +41,7 @@ assert.match(pricing,/ZİYARETÇİ/)
 assert.match(pricing,/ÜCRETSİZ ÜYE/)
 assert.match(pricing,/GELİŞMİŞ ÜYELİK/)
 assert.match(home,/GELİŞMİŞ • Tavan analizi/)
-assert.match(gate,/Ücretsiz hesap aç \/ giriş yap/)
+assert.ok(gate.includes('href="/signup">Ücretsiz hesap aç')&&gate.includes('href="/login">Giriş yap'))
 assert.match(css,/Access tiers and Pro gates 2026-10-01/)
 
 assert.match(playerDetail,/Promise\.all\(\[getAuthState\(\),getPlayerDetail\(id\)\]\)/)

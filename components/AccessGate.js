@@ -19,7 +19,7 @@ export default function AccessGate({
     </div>
     <div className="access-gate-actions">
       {member
-        ?<Link className="cta" href="/login">Ücretsiz hesap aç / giriş yap</Link>
+        ?<><Link className="cta" href="/signup">Ücretsiz hesap aç</Link><Link className="secondary" href="/login">Giriş yap</Link></>
         :<Link className="cta" href="/pricing">Gelişmiş özellikleri gör</Link>}
       <Link className="secondary" href="/sss">Nasıl çalışıyor?</Link>
     </div>

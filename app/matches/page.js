@@ -12,90 +12,34 @@ const matchupLabel={good:'Avantajlı',neutral:'Dengeli',tough:'Dezavantajlı'}
 const profileClass=total=>total>=3?'high':total<=2?'low':'medium'
 const pct=v=>Math.round(Number(v||0)*100)
 
-function fantasyReading(m){
-  const home=Number(m.home_win_probability||0),away=Number(m.away_win_probability||0)
-  const homeXg=Number(m.home_xg||0),awayXg=Number(m.away_xg||0),total=homeXg+awayXg
-  const homeCs=Number(m.home_cs_probability||0),awayCs=Number(m.away_cs_probability||0)
-  const closeResult=Math.abs(home-away)<=.10
+function additive(name){
+  const vowel=String(name).toLocaleLowerCase('tr').match(/[aeıioöuü]/g)?.at(-1)
+  return vowel&&'eiöü'.includes(vowel)?'de':'da'
+}
 
-  const favSide=home>=away?'home':'away'
-  const dogSide=favSide==='home'?'away':'home'
-  const favName=favSide==='home'?m.home_team:m.away_team
-  const dogName=dogSide==='home'?m.home_team:m.away_team
-  const favWin=Math.max(home,away)
-  const favXg=favSide==='home'?homeXg:awayXg
-  const dogXg=dogSide==='home'?homeXg:awayXg
-  const favCs=favSide==='home'?homeCs:awayCs
-  const homeTop=m.home_fantasy?.top_attack
-  const awayTop=m.away_fantasy?.top_attack
-  const favFantasy=favSide==='home'?m.home_fantasy:m.away_fantasy
-  const highCsSide=homeCs>=awayCs?'home':'away'
-  const highCsName=highCsSide==='home'?m.home_team:m.away_team
-  const highCs=highCsSide==='home'?homeCs:awayCs
-  const highCsFantasy=highCsSide==='home'?m.home_fantasy:m.away_fantasy
-
-  if(total>=3.15 && Math.min(homeXg,awayXg)>=1.10){
-    const names=[homeTop,awayTop].filter(Boolean).map(p=>`${p.name} (${p.xfp.toFixed(1)} xFP)`).join(' ve ')
-    return {
-      label:'Açık maç',
-      text:`İki taraf da gol üretmeye yeterince yakın; burada gol yememe kovalamaktan çok gol, asist ve bonus tavanı öne çıkıyor. ${names?names+' iki taraftaki öne çıkan fantezi getirileri.':'Hücum rolleri savunma tabanından daha cazip.'}`
-    }
-  }
-
-  if(favWin>=.60 && favXg-dogXg>=.55){
-    const a=favFantasy?.top_attack
-    const b=favFantasy?.second_attack
-    const stack=a&&b&&a.xfp>=3.7&&b.xfp>=3.5
-      ? `${a.name} ve ${b.name} aynı taraftan birlikte değerlendirilebilecek kadar güçlü projekte ediliyor.`
-      : a ? `${a.name} ${a.xfp.toFixed(1)} xFP ile bu üstünlüğün en net fantezi karşılığı.` : ''
-    return {
-      label:'Tek taraflı baskı',
-      text:`${favName} hem sonuç olasılığında hem xG farkında maçı belirgin biçimde önde oynuyor. ${stack} ${dogName} tarafında seçim yaparken skor bağımlılığı yüksek oyuncuların tabanı daha kırılgan.`.replace(/\s+/g,' ').trim()
-    }
-  }
-
-  if(total<=2.05 && highCs>=.40){
-    const d=highCsFantasy?.top_defense
-    return {
-      label:'Savunma maçı',
-      text:`Model düşük gol hacmi bekliyor ve ${highCsName} için gol yememe olasılığı ${pct(highCs)}%. ${d?`${d.name} (${d.xfp.toFixed(1)} xFP) savunma/kaleci hattında bu maçın en doğal fantezi getirilerindan biri.`:'Savunma ve kaleci seçimi aynı takımdan çoklu hücum seçiminden daha temiz görünüyor.'}`
-    }
-  }
-
-  if(homeCs<.25 && awayCs<.25){
-    const best=[homeTop,awayTop].filter(Boolean).sort((a,b)=>b.xfp-a.xfp)[0]
-    return {
-      label:'Gol yememe tuzağı',
-      text:`İki tarafın gol yememe ihtimali de düşük; savunmacılar hücum katkısı üretmedikçe fiyatlarını çıkarmakta zorlanabilir. ${best?`${best.name} ${best.xfp.toFixed(1)} xFP ile maçın hücum tarafındaki en güçlü bireysel sinyali.`:'Hücum oyuncularının tavanı savunma tabanından daha değerli.'}`
-    }
-  }
-
-  if(closeResult){
-    const candidates=[homeTop,awayTop].filter(Boolean).sort((a,b)=>b.xfp-a.xfp)
-    const top=candidates[0]
-    return {
-      label:'İnce marj',
-      text:`Sonuç olasılıkları birbirine yakın; bu yüzden sadece “kazanan takım” üzerinden seçim yapmak zayıf bir yaklaşım. ${top?`${top.name} gibi doğrudan aksiyon üreten ve ${top.xfp.toFixed(1)} xFP taşıyan roller, maç sonucuna bağımlı seçimlerden daha güvenli bir çıkış sunuyor.`:'Duran top, şut ve yaratım rolü güçlü oyuncular daha anlamlı.'}`
-    }
-  }
-
-  if(favWin>=.56 && favXg<1.70){
-    const a=favFantasy?.top_attack
-    const d=favFantasy?.top_defense
-    return {
-      label:'Kontrollü favori',
-      text:`${favName} favori ama model maçı yüksek skorlu bir kopuşa taşımıyor. ${a&&d?`Bu profilde ${a.name} gibi tek ana hücum seçimiyle ${d.name} gibi savunma tabanını birleştirmek, ağır aynı takımdan çoklu hücum seçiminden daha dengeli.`:'Tek yüksek bütçeli hücum seçimi ile savunma tarafını birlikte düşünmek daha dengeli.'}`
-    }
-  }
-
-  const attackSide=homeXg>=awayXg?'home':'away'
-  const attackName=attackSide==='home'?m.home_team:m.away_team
-  const attackTop=attackSide==='home'?homeTop:awayTop
-  const value=(attackSide==='home'?m.home_fantasy:m.away_fantasy)?.best_value
-  return {
-    label:'Dengeli risk',
-    text:`Maç ne net bir savunma ne de saf gol düellosu profiline giriyor; küçük rol farkları oyuncu seçiminde takım isminden daha önemli. ${attackTop?`${attackName} tarafında ${attackTop.name} ${attackTop.xfp.toFixed(1)} xFP ile öne çıkıyor.`:''} ${value&&value.player_id!==attackTop?.player_id&&value.xfp>=3.5?`F/P tarafında ${value.name} da ${value.price.toFixed(1)}m fiyatıyla dikkat çekiyor.`:''}`.replace(/\s+/g,' ').trim()
-  }
+function fantasyReading(m,index){
+  const sides=['home','away'].map(side=>({
+    name:m[side+'_team'],xg:m[side+'_xg'],cs:m[side+'_cs_probability'],
+    attack:matchupLabel[m[side+'_attack_level']],top:m[side+'_fantasy']?.top_attack,
+  }))
+  if(sides.some(s=>s.xg==null||s.cs==null))return {label:'Eksik veri',text:'Maç için xG veya gol yememe tahmini eksik.'}
+  const [home,away]=sides
+  const attack=Number(home.xg)>=Number(away.xg)?home:away
+  const defense=Number(home.cs)>=Number(away.cs)?home:away
+  const total=Number(home.xg)+Number(away.xg)
+  const gap=Math.abs(home.xg-away.xg)
+  const fmt=n=>Number(n).toFixed(2).replace('.',',')
+  const lines=[
+    `${home.name} için ${fmt(home.xg)}, ${away.name} için ${fmt(away.xg)} gol bekleniyor.`,
+    `${defense.name} için gol yememe ihtimali ${pct(defense.cs)}%. İki takımın toplam gol beklentisi ${fmt(total)}.`,
+    `İki takımın gol beklentileri arasındaki fark ${fmt(gap)}. ${attack.name} için model ${fmt(attack.xg)} xG hesaplıyor.`,
+    `Gol yememe ihtimali ev sahibinde ${pct(home.cs)}%, deplasmanda ${pct(away.cs)}%.`,
+  ]
+  if(attack.attack)lines.push(`${attack.name} için hücum eşleşmesi ${attack.attack.toLocaleLowerCase('tr')}. Takımın gol beklentisi ${fmt(attack.xg)}.`)
+  const players=sides.map(s=>s.top).filter(p=>p?.name&&p.xfp!=null).sort((a,b)=>b.xfp-a.xfp)
+  const [a,b]=players
+  const comparison=a?` ${a.name} için tahmin ${fmt(a.xfp)} xFP.${b?` ${b.name} ${additive(b.name)} ${fmt(b.xfp)} xFP ile öne çıkıyor.`:''}`:''
+  return {label:gap<.25?'Yakın gol beklentisi':total>=3?'Yüksek gol beklentisi':'Maç dengesi',text:lines[index%lines.length]+comparison}
 }
 
 export default async function Matches(){
@@ -119,13 +63,13 @@ export default async function Matches(){
     </div>
 
     <div className="grid match-grid modern-match-grid match-analysis-grid">
-      {visibleMatches.map(m=>{
+      {visibleMatches.map((m,index)=>{
         const home=Number(m.home_win_probability||0),draw=Number(m.draw_probability||0),away=Number(m.away_win_probability||0)
         const homeXg=Number(m.home_xg||0),awayXg=Number(m.away_xg||0),totalXg=homeXg+awayXg
         const homeCs=Number(m.home_cs_probability||0),awayCs=Number(m.away_cs_probability||0)
         const attackEdge=homeXg===awayXg?null:(homeXg>awayXg?'home':'away')
         const cleanEdge=homeCs===awayCs?null:(homeCs>awayCs?'home':'away')
-        const reading=fantasyReading(m)
+        const reading=fantasyReading(m,index)
         const homeFantasy=m.home_fantasy||{}
         const awayFantasy=m.away_fantasy||{}
         const homeTop=homeFantasy.top_player

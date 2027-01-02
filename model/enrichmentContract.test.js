@@ -145,7 +145,7 @@ assert.match(teamPage,/Şut dönüşümü/)
 assert.match(teamPage,/Hücum yönü/)
 assert.match(teamPage,/Rakibin bize karşı hücum yönü/)
 assert.match(teamPage,/Duran top xG payı/)
-assert.match(teamPage,/gözlenen olay konumu gibi sunulmaz/)
+assert.ok(teamPage.includes("hasEventProfile&&eventGroups.some")&&teamPage.includes("eventGroups.filter(g=>g.rows.length)"))
 
 assert.equal(playerRoleLabel({primary_role:'CB',role_side:'C'}),'Stoper')
 assert.equal(playerRoleLabel({primary_role:'WB',role_side:'L'}),'Sol Kanat Bek')
