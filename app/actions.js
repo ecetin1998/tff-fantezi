@@ -5,6 +5,7 @@ import {redirect} from 'next/navigation'
 import {headers} from 'next/headers'
 import {reportServerError} from '@/lib/observability'
 import {passwordPolicyCode} from '@/lib/passwordSecurity'
+import {resolveLoginEmail} from '@/lib/loginIdentifier.mjs'
 import {BENCH_SIZE,BUDGET,FORMATIONS,MAX_PLAYERS_PER_CLUB,SQUAD_LIMITS,SQUAD_SIZE,STARTING_GK,STARTING_XI_SIZE} from '@/lib/rules'
 import {MANAGER_CARD_NONE,formationsForCard,managerCardInfo,normalizeManagerCard,squadLimitsForCard} from '@/lib/managerCards'
 
@@ -45,9 +46,10 @@ function squadError(message=''){
 
 export async function login(_prevState,formData){
   const supabase=await createClient()
-  const identifier=String(formData.get('email')||'').trim()
+  const email=resolveLoginEmail(formData.get('email'))
   const password=String(formData.get('password')||'')
-  const {error}=await supabase.auth.signInWithPassword({email:identifier,password})
+  if(!email||!password)return {ok:false,error:'invalid_credentials'}
+  const {error}=await supabase.auth.signInWithPassword({email,password})
   if(error)return {ok:false,error:authErrorCode(error)}
   // Warm the existing short-lived, user-scoped cache after cookies are set.
   // A transient subscription lookup failure must not undo a successful login.
