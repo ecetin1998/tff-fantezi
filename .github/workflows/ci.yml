@@ -68,3 +68,20 @@ jobs:
         run: bash scripts/runtime-route-test.sh
       - name: Verify production Cloudflare build tooling resolves
         run: bash scripts/install-cloudflare-build-tooling.sh
+      - name: Verify dynamic route in local Cloudflare Worker
+        env:
+          NEXT_PUBLIC_BUILD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          npx opennextjs-cloudflare build
+          npx wrangler dev --local --port 8787 > /tmp/worker.log 2>&1 &
+          worker=$!
+          trap 'kill "$worker" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 5 http://127.0.0.1:8787/api/health | jq -e --arg sha "$GITHUB_SHA" '.ok and .sha == $sha'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          tail -80 /tmp/worker.log
+          exit 1
