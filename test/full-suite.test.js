@@ -29,6 +29,7 @@ const jsTests=[
   'model/playerPresentationContract.test.js',
   'model/bugfixContract.test.js',
   'model/fullAuditContract.test.js',
+  'model/loginIdentifier.test.js',
   'model/cloudflareDeployContract.test.js',
   'model/vercelDisabledContract.test.js',
   'model/enrichmentContract.test.js',
