@@ -131,11 +131,11 @@ export default function ManagerCardRecommendations({baseRecommended,baseAlternat
         loadingCards={loadingCards}
       />
     </div>
-    {loadingSelected?<div className="manager-card-loading">Seçilen kart için Tipik Puan 11 hazırlanıyor…</div>:null}
+    {loadingSelected?<div className="manager-card-loading">Seçilen kart için alternatif kadro hazırlanıyor…</div>:null}
     {error?<div className="manager-card-error">{error}</div>:null}
     <div className="unified-squad-list">
       <SquadCard data={active?.recommended} title={managerCard===MANAGER_CARD_NONE?'ÖNERİLEN KADRO':`ÖNERİLEN • ${cardInfo.shortLabel}`} variant="recommended" cardActive={managerCard!==MANAGER_CARD_NONE}/>
-      <SquadCard data={active?.alternative} title={managerCard===MANAGER_CARD_NONE?'TİPİK PUAN 11':`AGRESİF • ${cardInfo.shortLabel}`} variant="alternative" cardActive={managerCard!==MANAGER_CARD_NONE} loading={managerCard!==MANAGER_CARD_NONE&&loadingSelected&&!active?.alternative}/>
+      <SquadCard data={active?.alternative} title={managerCard===MANAGER_CARD_NONE?'TİPİK PUAN 11':`ALTERNATİF • ${cardInfo.shortLabel}`} variant="alternative" cardActive={managerCard!==MANAGER_CARD_NONE} loading={managerCard!==MANAGER_CARD_NONE&&loadingSelected&&!active?.alternative}/>
     </div>
   </>
 }
