@@ -95,7 +95,7 @@ assert.match(optimizer,/TOP3_50K_COVERAGE_INCOMPLETE/)
 assert.doesNotMatch(optimizer,/aggressiveOverlap|aggressiveXfpFloor/)
 assert.doesNotMatch(optimizer,/budgetPenaltyPerM|spendReward|benchValue|\.08\*playProbability/)
 assert.match(optimizer,/score:base,/)
-assert.match(optimizer,/score:-cheapBench/)
+assert.match(optimizer,/score:-seedCost/)
 assert.match(optimizer,/\["workflow_dispatch","schedule","push"\]/,'Scheduled and protected main-push lifecycle must be allowed to call optimizer.')
 
 console.log('full audit contract passed')

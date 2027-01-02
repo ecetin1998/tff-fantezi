@@ -1,5 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
+import {xiLabel} from '@/lib/availabilitySummary.mjs'
 import Link from 'next/link'
 import { availabilityDateLabel, availabilityReturnLabel, availabilityReason, availabilityStatusLabel } from '@/lib/availability'
 import {playerLabel} from '@/lib/playerPresentation'
@@ -8,7 +9,7 @@ import MultiSelectFilter from '@/components/MultiSelectFilter'
 const posLabel=p=>({GK:'KL',DEF:'DEF',MID:'OS',FWD:'FOR'}[p]||p||'—')
 const fmtUpdate=value=>value?new Intl.DateTimeFormat('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}).format(new Date(value)):'—'
 
-export default function AvailabilityTable({ rows, freshnessAt=null }){
+export default function AvailabilityTable({ rows, counts, freshnessAt=null }){
   const [team,setTeam]=useState([])
   const [type,setType]=useState([])
   const [q,setQ]=useState('')
@@ -17,13 +18,13 @@ export default function AvailabilityTable({ rows, freshnessAt=null }){
   const teams=useMemo(()=>[...new Set((rows||[]).map(r=>r.team).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')),[rows])
   const filtered=useMemo(()=>rows.filter(r=>
     (!team.length||team.includes(r.team)) &&
-    (!type.length||type.some(t=>t==='risk' ? Number(r.availability_probability)>0&&Number(r.availability_probability)<1 : r.availability_type===t)) &&
+    (!type.length||type.includes(r.availability_type)) &&
     (!q||(`${r.player?.full_name||''} ${r.player?.short_label||''} ${r.team||''} ${r.canonical_reason||''} ${r.suspension_fixture||''}`).toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')))
   ),[rows,team,type,q])
 
   // suspension_end is the END of a ban, not the date of the incident.
   const eventDate=r=>r.availability_type==='injuries'?r.injury_date:null
-  const returnLabel=r=>r.availability_type==='suspensions'?(r.suspension_fixture||''):availabilityReturnLabel(r)
+  const returnLabel=r=>r.availability_type==='suspensions'?(r.suspension_fixture||''):availabilityReturnLabel(r)||'Dönüş tarihi belirsiz'
   const sortValue=(r,key)=>{
     if(key==='event')return String(eventDate(r)||'')
     if(r.availability_type==='suspensions'){
@@ -36,9 +37,7 @@ export default function AvailabilityTable({ rows, freshnessAt=null }){
   const toggleSort=key=>setSort(s=>s.key===key?{key,dir:s.dir==='asc'?'desc':'asc'}:{key,dir:'asc'})
   const arrow=key=>sort.key===key?(sort.dir==='asc'?' ↑':' ↓'):' ↕'
 
-  const injuryCount=(rows||[]).filter(r=>r.availability_type==='injuries').length
-  const suspensionCount=(rows||[]).filter(r=>r.availability_type==='suspensions').length
-  const riskCount=(rows||[]).filter(r=>Number(r.availability_probability)>0&&Number(r.availability_probability)<1).length
+  const {injuries:injuryCount,suspensions:suspensionCount,risk:riskCount}=counts
   const latestCheckedAt=freshnessAt||(rows||[]).map(r=>r.checked_at).filter(Boolean).sort((a,b)=>new Date(b)-new Date(a))[0]||null
 
   return <>
@@ -66,7 +65,7 @@ export default function AvailabilityTable({ rows, freshnessAt=null }){
 
     <div className="card table-wrap availability-table-wrap"><table className="availability-table-v2">
       <thead><tr>
-        <th>#</th><th>Oyuncu</th><th>Takım</th><th>Mevki</th><th>Durum</th><th>Oynama %</th>
+        <th>#</th><th>Oyuncu</th><th>Takım</th><th>Mevki</th><th>Durum</th><th>İlk 11 ihtimali</th>
         <th>Detay</th><th><button type="button" style={{appearance:'none',border:0,background:'transparent',padding:0,margin:0,font:'inherit',fontWeight:'inherit',color:'inherit',textAlign:'left',cursor:'pointer'}} onClick={()=>toggleSort('event')}>Sakatlık tarihi{arrow('event')}</button></th><th><button type="button" style={{appearance:'none',border:0,background:'transparent',padding:0,margin:0,font:'inherit',fontWeight:'inherit',color:'inherit',textAlign:'left',cursor:'pointer'}} onClick={()=>toggleSort('return')}>Dönüş / kaçıracağı maç{arrow('return')}</button></th>
       </tr></thead>
       <tbody>{filtered.map((r,i)=>{
@@ -76,7 +75,7 @@ export default function AvailabilityTable({ rows, freshnessAt=null }){
           <td>{r.team}</td>
           <td><span className={`pos ${r.player?.position}`}>{posLabel(r.player?.position)}</span></td>
           <td><span className={`status-chip ${r.availability_type||''}`}>{availabilityStatusLabel(r)}</span></td>
-          <td>{(Number(r.availability_probability??1)*100).toFixed(0)}%</td>
+          <td>{xiLabel(r)}</td>
           <td className="availability-note-cell"><b>{availabilityReason(r)||'—'}</b></td><td>{availabilityDateLabel(eventDate(r))||'—'}</td><td>{returnLabel(r)||'—'}</td>
         </tr>
       })}</tbody>
@@ -93,7 +92,7 @@ export default function AvailabilityTable({ rows, freshnessAt=null }){
           </div>
           <p>{note||'Detay yok'}</p>
           <div className="availability-mobile-meta">
-            <span><small>Oynama</small><b>{(Number(r.availability_probability??1)*100).toFixed(0)}%</b></span>
+            <span><small>İlk 11 ihtimali</small><b>{xiLabel(r)}</b></span>
             {eventDate(r)?<span><small>Sakatlık tarihi</small><b>{availabilityDateLabel(eventDate(r))}</b></span>:null}
             {returnLabel(r)?<span><small>{r.availability_type==='suspensions'?'Kaçıracağı ilk maç':'Beklenen dönüş'}</small><b>{returnLabel(r)}</b></span>:null}
           </div>

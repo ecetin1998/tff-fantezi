@@ -1,3 +1,4 @@
+import { fixedBench } from "../_shared/fixedBench.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import solver from "https://esm.sh/javascript-lp-solver@0.4.24";
 
@@ -102,7 +103,8 @@ function buildModel(rows:any[],variant:string,rules:any,card:any,reference:any=n
     const xiEligible=n(r.xi_probability)>=.5&&n(r.x_minutes)>=40;
     const lineupBase=variant==="recommended"?xfp:aggressiveScore(r,scale,false);
     const benchBase=variant==="recommended"?xfp:aggressiveScore(r,scale,false);
-    const cheapBench=.0001*price;
+    // Preserve the published XI/captain objective. The final bench is selected separately.
+    const seedCost=.0001*price;
 
     if(xiEligible){
       const v:any={
@@ -125,7 +127,7 @@ function buildModel(rows:any[],variant:string,rules:any,card:any,reference:any=n
     }
 
     const bench:any={
-      score:card.benchBoost?benchBase:-cheapBench,
+      score:card.benchBoost?benchBase:-seedCost,
       total:1,["squad"+pos]:1,["team_"+team]:1,["one_"+id]:1,
     };
     if(Number.isFinite(rules.effectiveBudget))bench.budget=price;
@@ -228,8 +230,11 @@ Deno.serve(async(req:Request)=>{
       reference={xi:baseline.xi,xfp:baseline.xi.reduce((sum:number,id:number)=>sum+n(map.get(id)?.xfp),0)};
     }
     const solved=solve(pool,variant,rules,card,reference);
-    const byId=new Map(pool.map((row:any)=>[Number(row.player_id),row]));
+    const byId=new Map(rows.map((row:any)=>[Number(row.player_id),row]));
 
+    if(!card.benchBoost){
+      solved.bench=fixedBench(rows,solved.xi,solved.bench.map(id=>byId.get(id)),rules).map(row=>Number(row.player_id));
+    }
     const teamIds=[...new Set([...solved.xi,...solved.bench].map((id:number)=>Number(byId.get(id)?.team_id)).filter(Boolean))];
     const teamRes=teamIds.length?await admin.from("scout_teams").select("id,name").in("id",teamIds):{data:[],error:null};
     if(teamRes.error)throw teamRes.error;
