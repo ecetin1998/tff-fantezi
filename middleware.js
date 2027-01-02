@@ -11,6 +11,10 @@ export async function middleware(request){
     target.search=request.nextUrl.search
     return NextResponse.redirect(target,301)
   }
+  // OpenNext may invoke middleware for other routes despite the host matcher.
+  // Fail closed only for admin pages; public pages and APIs must pass through.
+  const pathname=request.nextUrl.pathname.replace(/\/+$/, '')
+  if(pathname!=='/backtest'&&pathname!=='/model-health')return NextResponse.next()
   let response=NextResponse.next()
   const supabase=createServerClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
     cookies:{
