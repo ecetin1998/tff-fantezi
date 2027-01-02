@@ -38,7 +38,7 @@ PUBLIC_ROUTES=(
   "/squads"
   "/availability"
   "/roles"
-  "/backtest"
+  "/model-karnesi"
   "/pricing"
   "/sss"
   "/squad"
@@ -56,6 +56,12 @@ for path in "${PUBLIC_ROUTES[@]}"; do
   code="$(curl_retry -sS -o "$html_file" -w '%{http_code}' "$BASE_URL$path")"
   [[ "$code" == "200" ]] || fail "$path returned HTTP $code"
   echo "PASS route $path"
+done
+
+for path in /backtest /model-health; do
+  code="$(status_code "$BASE_URL$path")"
+  [[ "$code" == "404" ]] || fail "$path expected anonymous HTTP 404, got $code"
+  echo "PASS restricted route $path"
 done
 
 echo "Checking visible Turkish UI language"
