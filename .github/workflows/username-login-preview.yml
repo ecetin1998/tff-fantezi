@@ -1,0 +1,59 @@
+name: Secure username isolated Worker preview
+on:
+  pull_request:
+    branches: [rollback/web-20270102-last-good]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.event.pull_request.head.ref == 'fix/secure-username-login-stable'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      NEXT_PUBLIC_SITE_URL: https://fanteziligrehberi.com
+      NEXT_PUBLIC_BUILD_SHA: ${{ github.event.pull_request.head.sha }}
+      SCOUT_OFFLINE_BUILD: '1'
+      SCOUT_RUNTIME_FIXTURE: '1'
+      SCOUT_DATA_API_KEY: runtime-test-key-12345678901234567890
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test model/loginIdentifier.test.js
+      - run: bash scripts/install-cloudflare-build-tooling.sh
+      - run: npx --no-install opennextjs-cloudflare build
+      - name: Smoke local Worker (no remote bindings or deployment)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="$RUNNER_TEMP/username-worker.log"
+          BASE="http://127.0.0.1:8788"
+          npx --no-install wrangler dev --local --port 8788 --ip 127.0.0.1 --persist-to "$RUNNER_TEMP/username-preview-state" --var SCOUT_OFFLINE_BUILD:1 --var SCOUT_RUNTIME_FIXTURE:1 --var SCOUT_DATA_API_KEY:runtime-test-key-12345678901234567890 >"$LOG" 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true; cat "$LOG"' EXIT
+          for i in {1..60}; do
+            if curl -fsS "$BASE/api/health" >"$RUNNER_TEMP/health.json" 2>/dev/null; then break; fi
+            kill -0 "$PID" 2>/dev/null || exit 1
+            sleep 1
+          done
+          jq -e --arg sha "$NEXT_PUBLIC_BUILD_SHA" '.ok == true and .sha == $sha' "$RUNNER_TEMP/health.json"
+          for route in / /login /matches /squads /players; do
+            code="$(curl -sS --max-time 45 -o "$RUNNER_TEMP/preview.html" -w '%{http_code}' "$BASE$route")"
+            [[ "$code" == "200" ]] || { echo "$route returned $code"; exit 1; }
+            if [[ "$route" == "/login" ]]; then
+              grep -q 'E-posta / kullanıcı adı' "$RUNNER_TEMP/preview.html"
+              grep -q 'name="email"' "$RUNNER_TEMP/preview.html"
+            fi
+            echo "PASS $route"
+          done
+          curl -fsS "$BASE/api/scout-data?section=summary" | jq -e '.schema_version == "2.0" and .section == "summary"'
+          echo 'Preview healthy; real account credentials were not used.'

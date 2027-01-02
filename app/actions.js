@@ -6,23 +6,8 @@ import {headers} from 'next/headers'
 import {reportServerError} from '@/lib/observability'
 import {passwordPolicyCode} from '@/lib/passwordSecurity'
 import {BENCH_SIZE,BUDGET,FORMATIONS,MAX_PLAYERS_PER_CLUB,SQUAD_LIMITS,SQUAD_SIZE,STARTING_GK,STARTING_XI_SIZE} from '@/lib/rules'
-import {SUPABASE_PUBLISHABLE_KEY,SUPABASE_URL} from '@/lib/config'
+import {resolveLoginEmail} from '@/lib/loginIdentifier.mjs'
 import {MANAGER_CARD_NONE,formationsForCard,managerCardInfo,normalizeManagerCard,squadLimitsForCard} from '@/lib/managerCards'
-
-const DUMMY_LOGIN_ALIASES=new Set(['adminfree','adminpro','emircan','baris','serhat','oguz','serdar','erdem','celil','ekin'])
-
-async function signInDummyAccount(supabase,username,password){
-  const response=await fetch(SUPABASE_URL+'/functions/v1/dummy-login',{
-    method:'POST',
-    headers:{'Content-Type':'application/json',apikey:SUPABASE_PUBLISHABLE_KEY},
-    body:JSON.stringify({username,password}),
-    cache:'no-store',
-  })
-  if(!response.ok)return {error:{code:'invalid_credentials',message:'Invalid login credentials'}}
-  const payload=await response.json()
-  if(!payload?.token_hash)return {error:{code:'auth_failed',message:'Dummy login token missing'}}
-  return supabase.auth.verifyOtp({type:payload.type||'magiclink',token_hash:payload.token_hash})
-}
 
 function authErrorCode(error){
   const code=String(error?.code||'').toLowerCase()
@@ -60,12 +45,10 @@ function squadError(message=''){
 
 export async function login(_prevState,formData){
   const supabase=await createClient()
-  const identifier=String(formData.get('email')||'').trim()
-  const normalized=identifier.toLowerCase()
+  const email=resolveLoginEmail(formData.get('email'))
   const password=String(formData.get('password')||'')
-  const {error}=DUMMY_LOGIN_ALIASES.has(normalized)
-    ?await signInDummyAccount(supabase,normalized,password)
-    :await supabase.auth.signInWithPassword({email:identifier,password})
+  if(!email||!password)return {ok:false,error:'invalid_credentials'}
+  const {error}=await supabase.auth.signInWithPassword({email,password})
   if(error)return {ok:false,error:authErrorCode(error)}
   // Warm the existing short-lived, user-scoped cache after cookies are set.
   // A transient subscription lookup failure must not undo a successful login.
