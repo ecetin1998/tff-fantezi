@@ -5,6 +5,12 @@ import {isAdmin} from '@/lib/admin.mjs'
 
 // Reject before loading.js can stream an HTTP 200. Pages also check verified claims.
 export async function middleware(request){
+  if(request.headers.get('host')?.split(':')[0].toLowerCase()==='www.fanteziligrehberi.com'){
+    const target=new URL('https://fanteziligrehberi.com')
+    target.pathname=request.nextUrl.pathname
+    target.search=request.nextUrl.search
+    return NextResponse.redirect(target,301)
+  }
   let response=NextResponse.next()
   const supabase=createServerClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
     cookies:{
@@ -25,4 +31,4 @@ export async function middleware(request){
   }
   return new NextResponse('404 — Sayfa bulunamadı',{status:404,headers:{'Cache-Control':'private, no-store','Content-Type':'text/plain; charset=utf-8'}})
 }
-export const config={matcher:['/backtest','/model-health']}
+export const config={matcher:['/backtest','/model-health',{source:'/:path*',has:[{type:'host',value:'www[.]fanteziligrehberi[.]com'}]}]}

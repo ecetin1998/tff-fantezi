@@ -1,3 +1,4 @@
+import NextFixture from '@/components/NextFixture'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getAuthState, getPlayerDetail, getPlayerDetailPro, getPlayerForecastJournal } from '@/lib/data'
@@ -18,7 +19,7 @@ export async function generateMetadata({params}){
   const {id}=await params
   const data=await getPlayerDetail(id)
   if(!data)notFound()
-  return {title:data.player.full_name+' • Oyuncu Analizi',description:data.player.full_name+' için xFP, dakika, rol ve haftalık fantezi performansı.'}
+  return {alternates:{canonical:'/players/'+Number(id)},title:data.player.full_name+' • Oyuncu Analizi',description:data.player.full_name+' için takım, mevki, fiyat, haftalık puanlar ve sıradaki maç.'}
 }
 
 const pct=v=>`${(Number(v||0)*100).toFixed(0)}%`
@@ -60,11 +61,19 @@ export default async function PlayerPage({ params }){
   const isPro=auth.plan==='pro'
   if(!isPro)return <div className="team-player-page detail-pro-gate-page">
     <Link href="/players" className="back-link">← Oyunculara dön</Link>
+    <section className="card profile-card">
+      <h1>{data.player.full_name}</h1>
+      <p>{data.player.team} • {posLabel(data.player.position)} • {num(data.player.price,1)}m</p>
+      <p>Sezon toplamı <b>{data.player.total_points??'—'} puan</b></p>
+      <NextFixture teamId={data.player.team_id} fixtures={data.matches}/>
+      <h2>Haftalık puanlar</h2>
+      {data.weekly.length?<div className="detail-list">{[...data.weekly].sort((a,b)=>a.gameweek-b.gameweek).map(w=><div key={w.gameweek}><span>MH{w.gameweek}</span><b>{w.points??'—'}</b></div>)}</div>:<p>Henüz puan kaydı yok.</p>}
+    </section>
     <AccessGate
       tier="pro"
       eyebrow="GELİŞMİŞ • DETAY ANALİZ"
       title="Oyuncu detay analizi Gelişmiş üyelikte."
-      description="P25–P90 dağılımı, rol ve dakika sinyalleri, sezon istatistikleri, haftalık performans ve tahmin geçmişi için Gelişmiş üyeliğe geç."
+      description="P25–P90 dağılımı, rol ve dakika sinyalleri, ileri istatistikler ve tahmin geçmişi için Gelişmiş üyeliğe geç."
     />
   </div>
 

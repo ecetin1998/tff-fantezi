@@ -3,7 +3,7 @@ import { joinProWaitlist } from '@/app/actions'
 import { getAuthState } from '@/lib/data'
 import {createClient} from '@/lib/supabase/server'
 
-export const metadata={title:'Gelişmiş Üyelik'}
+export const metadata={alternates:{canonical:'/pricing'},description:'Ücretsiz ve Gelişmiş üyelik özelliklerini karşılaştır.',title:'Gelişmiş Üyelik'}
 
 export default async function Pricing({searchParams}){
   const [auth,sp]=await Promise.all([getAuthState(),searchParams])

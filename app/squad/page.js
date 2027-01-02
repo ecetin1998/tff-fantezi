@@ -7,7 +7,7 @@ import SquadHistory from '@/components/SquadHistory'
 import {reportServerError} from '@/lib/observability'
 import {MANAGER_CARD_NONE,captainMultiplierForCard,formationsForCard,managerCardInfo,normalizeManagerCard} from '@/lib/managerCards'
 
-export const metadata={title:'Benim Kadrom'}
+export const metadata={alternates:{canonical:'/squad'},description:'Haftalık fantezi kadronu oluştur, kaptanını ve yedeklerini seç.',title:'Benim Kadrom'}
 
 const key=(gw,id)=>`${gw}:${id}`
 

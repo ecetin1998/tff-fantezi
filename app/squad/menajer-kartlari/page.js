@@ -4,7 +4,7 @@ import SeasonCardPlanner from '@/components/SeasonCardPlanner'
 import {getAuthState,getSeasonCardPlannerInputs} from '@/lib/data'
 import {reportServerError} from '@/lib/observability'
 
-export const metadata={title:'Menajer Kartı Planlayıcısı'}
+export const metadata={alternates:{canonical:'/squad/menajer-kartlari'},description:'Menajer kartlarının kalan haftalardaki kullanımını planla.',title:'Menajer Kartı Planlayıcısı'}
 export default async function ManagerCardPlannerPage(){
   const auth=await getAuthState()
   return <div className="profile-page">

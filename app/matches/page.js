@@ -6,7 +6,7 @@ import AccessGate from '@/components/AccessGate'
 // Week-aware HTML must not be frozen at build time or kept in Worker ISR
 // when the active model is promoted; data fetching stays in run-scoped caches.
 export const dynamic='force-dynamic'
-export const metadata={title:'Maç Tahminleri'}
+export const metadata={alternates:{canonical:'/matches'},description:'Haftanın Süper Lig maçları, gol beklentileri ve eşleşme yorumları.',title:'Maç Tahminleri'}
 
 const matchupLabel={good:'Avantajlı',neutral:'Dengeli',tough:'Dezavantajlı'}
 const profileClass=total=>total>=3?'high':total<=2?'low':'medium'

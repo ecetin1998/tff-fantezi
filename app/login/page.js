@@ -1,7 +1,7 @@
 import {Suspense} from 'react'
 import LoginForm from '@/components/LoginForm'
 
-export const metadata={title:'Giriş'}
+export const metadata={alternates:{canonical:'/login'},description:'Fantezi Lig Rehberi hesabına giriş yap.',title:'Giriş'}
 export const dynamic='force-static'
 
 export default function Login(){

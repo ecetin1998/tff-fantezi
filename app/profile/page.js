@@ -7,7 +7,7 @@ import {createClient} from '@/lib/supabase/server'
 import {getAuthState} from '@/lib/data'
 import {isPrivateLeagueOwner,privateLeaguePath} from '@/lib/privateLeague.mjs'
 
-export const metadata={
+export const metadata={alternates:{canonical:'/profile'},
   title:'Profilim',
   description:'Hesap bilgilerini ve Fantezi üyelik seviyeni görüntüle.'
 }

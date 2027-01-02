@@ -2,7 +2,7 @@ import Link from 'next/link'
 import DraftRoom from '@/components/DraftRoom'
 import {getAuthState,getCurrentRun,getProOverlayForRun} from '@/lib/data'
 
-export const metadata={title:'Canlı Draft Odası'}
+export const metadata={alternates:{canonical:'/draft'},description:'Draft Arena ile arkadaşlarınla veya bilgisayara karşı fantezi kadrosu seç.',title:'Canlı Draft Odası'}
 export const dynamic='force-dynamic'
 
 export default async function DraftPage({searchParams}){

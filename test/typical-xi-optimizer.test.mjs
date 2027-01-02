@@ -88,3 +88,22 @@ test('deadline messages and promotion use the fixture trigger calculation',()=>{
   assert.match(sql,/where g.locked_at is null/)
   assert.match(file('supabase/migrations/20260928193000_deadline_and_squad_page_perf.sql'),/min\(kickoff_at\)-interval '1 hour'/)
 })
+
+import {publicReport} from '../lib/publicReport.mjs'
+test('report keeps low scores, excludes nonplayers, open weeks and unrelated runs',()=>{
+  const week={status:'closed',prediction_mode:'live_frozen',gameweek:7,run_id:'first',recommended_xi_points:0,captain_points:-1}
+  const player={gameweek:7,player_id:1,run_id:'first',predicted_xfp:4,minutes:1,is_final:true,points:1}
+  const rows=publicReport([week,{...week,status:'open'}],[player,{...player,player_id:2},{...player,run_id:'late'}],
+    [player,{...player,player_id:2,minutes:0},{...player,is_final:false,points:90}])
+  assert.deepEqual(rows,[{week:7,xi:0,captain:-1,sample:1,mae:3}])
+})
+test('visitor detail is server markup with no premium charts or forecast props',()=>{
+  for(const route of ['players','teams']){
+    const page=file('app/'+route+'/[id]/page.js')
+    const preview=page.split('if(!isPro)return')[1].split('<AccessGate')[0]
+    assert.match(preview,/<h1>/)
+    assert.match(preview,/<NextFixture/)
+    assert.doesNotMatch(preview,/projection|xfp|p25|p90|role_signal|x_minutes|TeamRoster|WeeklyPointsChart/i)
+  }
+  assert.doesNotMatch(file('app/sitemap.js'),/backtest/)
+})
