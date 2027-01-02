@@ -8,7 +8,7 @@ import sys
 import numpy as np
 from scipy.optimize import milp, Bounds, LinearConstraint
 from scipy.sparse import coo_matrix
-from optimizer_rules import AGGRESSIVE_MAX_OVERLAP, AGGRESSIVE_MIN_OVERLAP, AGGRESSIVE_XFP_FLOOR, BUDGET, MAX_PER_CLUB, SQUAD_LIMITS, XI_BOUNDS, captain_metric, cheap_bench_tiebreak, formation_of, lineup_metric, metric_scale, optimize_bench_for_autosubs
+from optimizer_rules import AGGRESSIVE_MAX_OVERLAP, AGGRESSIVE_MIN_OVERLAP, AGGRESSIVE_XFP_FLOOR, BUDGET, MAX_PER_CLUB, SQUAD_LIMITS, XI_BOUNDS, captain_metric, cheap_bench_tiebreak, formation_of, lineup_metric, metric_scale, best_bench_order
 
 
 def solve(players, alternative=False, reference_xi=None, reference_xfp=None, max_defensive_stack_per_team=2):
@@ -68,8 +68,20 @@ def solve(players, alternative=False, reference_xi=None, reference_xfp=None, max
     if len(xi)!=11 or len(raw_squad)!=15: raise RuntimeError('Invalid squad size')
     formation=formation_of(xi)
     if not formation: raise RuntimeError('Invalid starting formation')
-    raw_bench=[p for p in raw_squad if p not in xi]
-    bench,autosub_ev=optimize_bench_for_autosubs(xi,raw_bench,eligible)
+    # Lock every starter and captain bit. Maximize bench xFP to six
+    # decimals, then minimize cost in cents (never more than the budget).
+    lower=np.zeros(3*n)
+    for block in (slice(0,n),slice(2*n,3*n)):
+        lower[block]=ub[block]=np.rint(result.x[block])
+    c.fill(0)
+    for i,p in enumerate(eligible):
+        c[n+i]=round(p['price']*100)-round(p['xfp']*1_000_000)*(BUDGET*100+1)
+    final=milp(c,integrality=np.ones(3*n),bounds=Bounds(lower,ub),
+               constraints=LinearConstraint(A,lo,hi),options={'time_limit':60,'mip_rel_gap':0})
+    if not final.success:
+        raise RuntimeError(final.message)
+    raw_bench=[p for i,p in enumerate(eligible) if final.x[n+i]>.5 and p not in xi]
+    bench,autosub_ev=best_bench_order(xi,raw_bench)
     squad=xi+bench
     return {'variant':'alternative' if alternative else 'recommended','xi':[p['id'] for p in xi],
             'bench':[p['id'] for p in bench], 'captain':cap['id'],

@@ -57,3 +57,34 @@ test('optimizer checks exact 456 and 495 cohorts, rejects missing/substituted/du
   assert.equal(optimizerCoverage(ids,[{...rows[0],top3_weighted_avg:99},...rows.slice(1)],ids),false)
  }
 })
+
+import {fixedBench} from '../supabase/functions/_shared/fixedBench.mjs'
+import {availabilitySummary,xiLabel} from '../lib/availabilitySummary.mjs'
+test('fixed XI leaves bench to xFP then price within budget and club limits',()=>{
+  const row=(player_id,position,price,xfp,team_id=player_id)=>({player_id,position,price,xfp,team_id})
+  const starters=Array.from({length:11},(_,i)=>row(i+1,'MID',7,6,i%4))
+  const xi=starters.map(p=>p.player_id)
+  const old=[row(12,'GK',4,0),row(13,'DEF',5,3),row(14,'MID',5,2),row(15,'FWD',5,2)]
+  const pool=[...starters,...old,row(16,'GK',4,4.56),row(17,'GK',4,7,1),row(18,'GK',5,4.56),row(19,'GK',10,9)]
+  const result=fixedBench(pool,xi,old,{budget:100,max_per_club:3})
+  assert.deepEqual(result.map(p=>p.player_id).sort(),[13,14,15,16])
+  assert.deepEqual(xi,starters.map(p=>p.player_id))
+})
+test('availability totals are exclusive, missing XI is not zero',()=>{
+  const rows=['injuries','risk','suspensions'].map(availability_type=>({availability_type,availability_probability:.5}))
+  assert.deepEqual(availabilitySummary(rows),{injuries:1,risk:1,suspensions:1})
+  assert.equal(xiLabel({xi_probability:'0.000'}),'%0')
+  assert.equal(xiLabel({}),'—')
+})
+test('deadline messages and promotion use the fixture trigger calculation',()=>{
+  const actions=file('app/actions.js')
+  const code=actions.slice(actions.indexOf('function squadError'),actions.indexOf('export async function login'))
+  const message=Function('SQUAD_SIZE','MAX_PLAYERS_PER_CLUB',code+'; return squadError')(15,3)
+  assert.match(message('db: SQUAD_LOCKED'),/kilitlendi/)
+  assert.match(message('GAMEWEEK_DEADLINE_MISSING'),/son tarihi/)
+  const sql=file('supabase/migrations/20270102000200_promotion_deadline.sql')
+  assert.match(sql,/perform private.sync_scout_gameweek_deadline/)
+  assert.doesNotMatch(sql,/set deadline_at/i)
+  assert.match(sql,/where g.locked_at is null/)
+  assert.match(file('supabase/migrations/20260928193000_deadline_and_squad_page_perf.sql'),/min\(kickoff_at\)-interval '1 hour'/)
+})

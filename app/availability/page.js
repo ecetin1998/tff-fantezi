@@ -1,3 +1,4 @@
+import {availabilitySummary} from '@/lib/availabilitySummary.mjs'
 import AvailabilityTable from '@/components/AvailabilityTable'
 import AccessGate from '@/components/AccessGate'
 import { getAuthState, getAvailability } from '@/lib/data'
@@ -17,9 +18,9 @@ export default async function Availability(){
         <span className="eyebrow">SAKATLIK & CEZA</span>
         <h1>MH{run?.gameweek||'—'} Durum Takibi</h1>
       </div>
-      <span className="muted">{auth.tier==='visitor'?visibleRows.length+'/'+rows.length+' önizleme':rows.length+' kayıt'}</span>
+      <span className="muted">{auth.tier==='visitor'?`${rows.length} kaydın ${visibleRows.length}'i gösteriliyor`:rows.length+' kayıt'}</span>
     </div>
-    <AvailabilityTable rows={visibleRows} freshnessAt={run?.availability_checked_at||null}/>
+    <AvailabilityTable counts={availabilitySummary(rows)} rows={visibleRows} freshnessAt={run?.availability_checked_at||null}/>
     {auth.tier==='visitor'&&rows.length>visibleRows.length?<AccessGate
       compact
       tier="member"

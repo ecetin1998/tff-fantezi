@@ -32,14 +32,14 @@ assert.match(optimizerTs,/xi_top3_weighted_typical_primary_xfp_tiebreak_v1/)
 assert.match(optimizerTs,/TOP3_50K_COVERAGE_INCOMPLETE/)
 assert.doesNotMatch(optimizerTs,/AGGRESSIVE_MIN_OVERLAP|aggressiveOverlap/)
 assert.match(optimizerPy,/\* 1e-4/)
-assert.match(optimizerTs,/cheapBench=\.0001\*price/)
+assert.match(optimizerTs,/seedCost=\.0001\*price/)
 
 const autosubTs=fs.readFileSync(path.join(root,'supabase/functions/_shared/autosub.ts'),'utf8')
 assert.match(optimizerPy,/def expected_autosub_value\(/)
 assert.match(optimizerPy,/def optimize_bench_for_autosubs\(/)
 assert.match(autosubTs,/export function expectedAutosubValue\(/)
 assert.match(autosubTs,/export function optimizeBenchForAutosubs\(/)
-assert.match(optimizerTs,/import \{ optimizeBenchForAutosubs \} from "\.\.\/_shared\/autosub\.ts"/)
+assert.match(optimizerTs,/import \{ bestBenchOrder \} from "\.\.\/_shared\/autosub\.ts"/)
 
 assert.match(optimizerPy,/def _shortlist_bench_candidates\(/)
 assert.match(autosubTs,/function shortlistBenchCandidates\(/)
@@ -72,3 +72,8 @@ for(const file of [
 }
 
 console.log('rulesParity: canonical rules, replay scoring and optimizer constants are aligned')
+
+for(const edgeName of ['run-staging-optimizer','manager-card-recommendation']){
+  const source=fs.readFileSync(path.join(root,'supabase/functions',edgeName,'index.ts'),'utf8')
+  assert.match(source,/fixedBench\(rows,solved.xi,solved.bench/)
+}

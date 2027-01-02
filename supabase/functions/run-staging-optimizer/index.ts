@@ -1,3 +1,4 @@
+import { fixedBench } from "../_shared/fixedBench.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const GITHUB_OIDC_AUDIENCE = "tff-fantezi-scout";
@@ -63,7 +64,7 @@ async function gateAuthorized(req: Request) {
 }
 
 import solver from "https://esm.sh/javascript-lp-solver@0.4.24";
-import { optimizeBenchForAutosubs } from "../_shared/autosub.ts";
+import { bestBenchOrder } from "../_shared/autosub.ts";
 import { optimizerCoverage } from "./coverage.mjs";
 
 
@@ -116,7 +117,8 @@ function buildModel(rows:any[],variant:string,rules:any,reference:any=null){
     constraints["caplink_"+id]={max:0};
     const minutes=n(r.x_minutes);
     const xiProbability=n(r.xi_probability);
-    const cheapBench=.0001*price;
+    // Preserve the published XI/captain objective. The final bench is selected separately.
+    const seedCost=.0001*price;
     const base=variant==="recommended"?xfp:typicalScore(r);
     const xiEligible=xiProbability>=.5&&minutes>=40;
     if(xiEligible){
@@ -135,7 +137,7 @@ function buildModel(rows:any[],variant:string,rules:any,reference:any=null){
       }
     }
     variables["b_"+id]={
-      score:-cheapBench,budget:price,total:1,
+      score:-seedCost,budget:price,total:1,
       ["squad"+pos]:1,["team_"+team]:1,["one_"+id]:1
     };
     ints["b_"+id]=1;
@@ -238,12 +240,11 @@ Deno.serve(async(req:Request)=>{
     }
     const pool=rows.filter((x:any)=>keep.has(Number(x.player_id)));
     const solved=solve(pool,mode,rules);
-    const poolById=new Map(pool.map((x:any)=>[Number(x.player_id),x]));
-    const refinedBench=optimizeBenchForAutosubs(
+    const poolById=new Map(rows.map((x:any)=>[Number(x.player_id),x]));
+    const refinedBench=bestBenchOrder(
       solved.xi.map((pid:number)=>poolById.get(pid)).filter(Boolean),
-      solved.bench.map((pid:number)=>poolById.get(pid)).filter(Boolean),
-      pool,
-      rules
+      fixedBench(rows,solved.xi,solved.bench.map((pid:number)=>poolById.get(pid)),rules),
+      rules.formations
     );
     const sol={...solved,bench:refinedBench.bench.map((row:any)=>Number(row.player_id)),autosubEv:refinedBench.autosubEv};
     const byId=poolById;
