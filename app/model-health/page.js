@@ -11,7 +11,7 @@ const dec=value=>value===null||value===undefined||!Number.isFinite(Number(value)
 
 export default async function ModelHealth(){
   const auth=await getAuthState()
-  if(auth.email!=='dummy.pro.20261001@example.com'||auth.plan!=='pro')notFound()
+  if(!auth.admin||auth.plan!=='pro')notFound()
   const [health,calibration]=await Promise.all([getModelHealthOverview(),getFrozenMatchCalibration()])
   const {run,qa,gate,coverage={},ageHours,decisionAt}=health||{}
   const fresh=Number.isFinite(Number(ageHours))&&Number(ageHours)<=24

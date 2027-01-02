@@ -4,6 +4,7 @@ import nextVitals from 'eslint-config-next/core-web-vitals'
 export default defineConfig([
   ...nextVitals,
   {
+    plugins:{import:nextVitals.find(config=>config.plugins?.import).plugins.import},
     settings:{
       'import/resolver':{
         typescript:{project:'./jsconfig.json'},
@@ -19,6 +20,10 @@ export default defineConfig([
       'import/named':'error',
       'import/no-unresolved':['error',{ignore:['^server-only$']}]
     }
+  },
+  {
+    files:['scripts/tff-prices.cjs'],
+    languageOptions:{globals:{process:'readonly',URL:'readonly',console:'readonly',setTimeout:'readonly',document:'readonly'}}
   },
   {
     files:['open-next.config.ts'],

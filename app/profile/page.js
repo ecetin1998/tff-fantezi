@@ -12,10 +12,6 @@ export const metadata={
   description:'Hesap bilgilerini ve Fantezi üyelik seviyeni görüntüle.'
 }
 
-const dummyAliases={
-  'dummy.free.20261001@example.com':'adminfree',
-  'dummy.pro.20261001@example.com':'adminpro',
-}
 
 export default async function Profile({searchParams}){
   const [auth,sp]=await Promise.all([getAuthState(),searchParams])
@@ -40,7 +36,7 @@ export default async function Profile({searchParams}){
   const emailVerified=Boolean(verification?.email && verification.email===user?.email)
   const verificationMessage={sent:'Doğrulama bağlantısı gönderildi. Gelen kutunu ve spam klasörünü kontrol et.',success:'E-posta adresin doğrulandı.',already:'E-posta adresin zaten doğrulanmış.',invalid:'Bağlantı geçersiz veya süresi dolmuş. Yeni bağlantı iste.',send_failed:'E-posta gönderilemedi. Biraz sonra tekrar dene.',configuration:'Doğrulama henüz yapılandırılmadı.',save_failed:'Doğrulama kaydedilemedi. Lütfen tekrar dene.'}[String(sp?.verification||'')]
   const isPro=auth.plan==='pro'
-  const accountName=dummyAliases[auth.email]||auth.email?.split('@')[0]||'Kullanıcı'
+  const accountName=auth.email?.split('@')[0]||'Kullanıcı'
   const features=isPro
     ?['Tüm oyuncu havuzu ve maç tahminleri','Benim Kadrom ve tam Önerilen Kadro','P25 / P75 / P90 ve 6+ ihtimali','xG / xA ve gelişmiş rol-dakika analizi','Agresif 11 ve gelişmiş takım eşleşmeleri','Menajer kartı optimizasyonu ve kartlı hafta hesabı']
     :['Tüm oyuncu havuzu ve filtreler','Tüm maç tahminleri ve fantezi yorumları','Benim Kadrom • 15 oyuncu / 100m','Tam Önerilen Kadro','Tam sakatlık / ceza görünümü']
