@@ -4,7 +4,7 @@ import AccessGate from '@/components/AccessGate'
 import {playerLabel,playerFixtureMeta} from '@/lib/playerPresentation'
 import ManagerCardRecommendations from '@/components/ManagerCardRecommendations'
 
-export const metadata={title:'Kadro Önerileri'}
+export const metadata={alternates:{canonical:'/squads'},description:'Haftalık önerilen kadro ve Tipik Puan 11 seçeneklerini incele.',title:'Kadro Önerileri'}
 
 // Week-aware HTML must not be frozen at build time or kept in Worker ISR
 // when the active model is promoted; data fetching stays in run-scoped caches.

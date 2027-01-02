@@ -81,6 +81,8 @@ export default async function Home(){
 
     <nav className="quick-week" aria-label="Haftalık araçlar">
       <Link href="/squads">Kadro önerileri →</Link>
+      <Link href="/draft">Draft Arena →</Link>
+      <Link href="/model-karnesi">Model karnesi →</Link>
       <Link href="/availability">Sakatlık ve cezalar →</Link>
       <Link href="/teams">Takımlar →</Link>
       <Link href="/sss">Puan rehberi →</Link>

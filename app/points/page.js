@@ -5,7 +5,7 @@ import { getWeeklyPoints } from '@/lib/data'
 // Week-aware HTML must not be frozen at build time or kept in Worker ISR
 // when the active model is promoted; data fetching stays in run-scoped caches.
 export const dynamic='force-dynamic'
-export const metadata={title:'Fantezi Puanları'}
+export const metadata={alternates:{canonical:'/points'},description:'Oyuncuların kesinleşen haftalık ve sezonluk fantezi puanları.',title:'Fantezi Puanları'}
 
 export default async function WeeklyPoints(){
   const {players,throughGameweek,finalThroughGameweek}=await getWeeklyPoints()

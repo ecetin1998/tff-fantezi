@@ -1,6 +1,6 @@
 import ResetPasswordForm from '@/components/ResetPasswordForm'
 
-export const metadata={title:'Şifre Yenile',robots:{index:false,follow:false}}
+export const metadata={alternates:{canonical:'/reset-password'},description:'Fantezi Lig Rehberi hesabının şifresini yenile.',title:'Şifre Yenile',robots:{index:false,follow:false}}
 
 const ERRORS={
   weak_password:'Şifre en az 8 karakter olmalı.',

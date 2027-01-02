@@ -1,3 +1,4 @@
+import NextFixture from '@/components/NextFixture'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getAuthState, getTeamDetail, getTeamDetailAdvancedPro, getTeamFixturesOverview } from '@/lib/data'
@@ -17,7 +18,7 @@ export async function generateMetadata({params}){
   const {id}=await params
   const data=await getTeamDetail(id)
   if(!data)notFound()
-  return {title:data.team.name+' • Takım Analizi',description:data.team.name+' için xG/xGA, fikstür ve fantezi oyuncu analizi.'}
+  return {alternates:{canonical:'/teams/'+Number(id)},title:data.team.name+' • Takım Analizi',description:data.team.name+' için sezon özeti, kadro ve sıradaki maç.'}
 }
 
 const pct=v=>v===null||v===undefined?'—':(Number(v)*100).toFixed(0)+'%'
@@ -31,11 +32,18 @@ export default async function TeamPage({params}){
   const isPro=auth.plan==='pro'
   if(!isPro)return <div className="team-player-page detail-pro-gate-page">
     <Link href="/teams" className="back-link">← Takımlara dön</Link>
+    <section className="card profile-card">
+      <h1>{data.team.name}</h1>
+      <p>{data.season?.matches_played??'—'} maç • {data.season?.goals_for??'—'} gol attı • {data.season?.goals_against??'—'} gol yedi</p>
+      <NextFixture teamId={data.team.id} fixtures={data.currentMatches}/>
+      <h2>Oyuncular</h2>
+      <ul>{data.players.filter(p=>p.active).sort((a,b)=>playerLabel(a).localeCompare(playerLabel(b),'tr')).map(p=><li key={p.id}><Link href={'/players/'+p.id}>{playerLabel(p)}</Link></li>)}</ul>
+    </section>
     <AccessGate
       tier="pro"
       eyebrow="GELİŞMİŞ • DETAY ANALİZ"
       title="Takım detay analizi Gelişmiş üyelikte."
-      description="Takımın xG/xGA profili, fantezi karar özeti, oyuncu havuzu, maç geçmişi ve gelişmiş hücum-savunma analizi için Gelişmiş üyeliğe geç."
+      description="Takımın xG/xGA profili, fantezi karar özeti, maç geçmişi ve gelişmiş hücum-savunma analizi için Gelişmiş üyeliğe geç."
     />
   </div>
 

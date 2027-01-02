@@ -11,6 +11,11 @@ export function generateStaticParams(){
   return Array.from({length:5},(_,i)=>({page:String(i+2)}))
 }
 
+export async function generateMetadata({params}){
+  const {page}=await params
+  return {title:'Rol ve Dakika Takibi • '+page,alternates:{canonical:'/roles/'+page},description:'Rol ve dakika değişimleri, oyuncu listesi sayfa '+page+'.'}
+}
+
 export default async function RolesPaged({params}){
   const {page}=await params
   const n=Number(page)

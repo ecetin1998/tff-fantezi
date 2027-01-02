@@ -2,7 +2,7 @@ import Link from 'next/link'
 import SignupPasswordField from '@/components/SignupPasswordField'
 import {signup} from '@/app/actions'
 
-export const metadata={
+export const metadata={alternates:{canonical:'/signup'},description:'Ücretsiz hesap oluşturarak haftalık kadronu kaydet.',
   title:'Hesap Oluştur',
   robots:{index:false,follow:false},
 }
@@ -30,6 +30,7 @@ export default async function Signup({searchParams}){
     <form className="auth-form" action={signup}>
       <label>E-posta<input name="email" type="email" autoComplete="email" placeholder="E-posta adresin" required/></label>
       <SignupPasswordField/>
+      <p><Link href="/gizlilik">Gizlilik ve KVKK</Link> · <Link href="/kullanim-kosullari">Kullanım koşulları</Link></p>
       <button className="cta" type="submit">Hesap oluştur</button>
     </form>
 

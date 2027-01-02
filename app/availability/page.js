@@ -3,7 +3,7 @@ import AvailabilityTable from '@/components/AvailabilityTable'
 import AccessGate from '@/components/AccessGate'
 import { getAuthState, getAvailability } from '@/lib/data'
 
-export const metadata={title:'Sakatlık ve Ceza Durumu'}
+export const metadata={alternates:{canonical:'/availability'},description:'Süper Lig’de sakatlık, ceza, ilk 11 ihtimali ve beklenen dönüş bilgileri.',title:'Sakatlık ve Ceza Durumu'}
 
 // Week-aware HTML must not be frozen at build time or kept in Worker ISR
 // when the active model is promoted; data fetching stays in run-scoped caches.

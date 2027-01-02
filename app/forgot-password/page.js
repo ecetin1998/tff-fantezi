@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import {requestPasswordReset} from '@/app/actions'
 
-export const metadata={
+export const metadata={alternates:{canonical:'/forgot-password'},description:'Şifre yenileme bağlantısı iste.',
   title:'Şifremi Unuttum',
   robots:{index:false,follow:false},
 }

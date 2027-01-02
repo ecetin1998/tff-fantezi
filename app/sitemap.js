@@ -4,7 +4,7 @@ export const revalidate=3600
 
 export default async function sitemap(){
   const site=process.env.NEXT_PUBLIC_SITE_URL||'https://fanteziligrehberi.com'
-  const routes=['','/players','/points','/matches','/teams','/squads','/availability','/roles','/backtest','/pricing','/sss']
+  const routes=['','/players','/points','/matches','/teams','/squads','/availability','/roles','/model-karnesi','/pricing','/sss']
   const [playerData,teamData]=await Promise.all([getPlayersWithProjection(),getTeamFixturesOverview()])
   return [
     ...routes.map(path=>({url:site+path,changeFrequency:path===''?'daily':path==='/sss'?'monthly':'weekly',priority:path===''?1:path==='/sss' ? .85 : .8})),
