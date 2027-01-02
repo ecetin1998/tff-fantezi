@@ -83,7 +83,7 @@ export default async function PlayerPage({ params }){
   const advancedWeek=Number(s?.advanced_through_gameweek||0)
   const seasonWeek=Number(s?.through_gameweek||0)
   const advancedStale=seasonWeek>advancedWeek
-  const advancedNote=advancedWeek?`MH1–MH${advancedWeek} kaynaklı, sonrası eksik`:'Doğrulanmış ileri veri bulunmuyor'
+  const advancedNote=advancedWeek?`MH1–MH${advancedWeek} kaynaklı${advancedStale?', sonrası eksik':''}`:'Doğrulanmış ileri veri bulunmuyor'
 
   const played=Number(s?.matches_played ?? playedWeeks.length)
   const actual=Number(s?.actual_points ?? closedWeeks.reduce((sum,w)=>sum+Number(w.points||0),0))

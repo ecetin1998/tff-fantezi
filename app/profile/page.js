@@ -38,7 +38,7 @@ export default async function Profile({searchParams}){
   const isPro=auth.plan==='pro'
   const accountName=auth.email?.split('@')[0]||'Kullanıcı'
   const features=isPro
-    ?['Tüm oyuncu havuzu ve maç tahminleri','Benim Kadrom ve tam Önerilen Kadro','P25 / P75 / P90 ve 6+ ihtimali','xG / xA ve gelişmiş rol-dakika analizi','Agresif 11 ve gelişmiş takım eşleşmeleri','Menajer kartı optimizasyonu ve kartlı hafta hesabı']
+    ?['Tüm oyuncu havuzu ve maç tahminleri','Benim Kadrom ve tam Önerilen Kadro','P25 / P75 / P90 ve 6+ ihtimali','xG / xA ve gelişmiş rol-dakika analizi','Tipik Puan 11 (en sık üç puanın ağırlıklı ortalaması) ve takım eşleşmeleri','Menajer kartı optimizasyonu ve kartlı hafta hesabı']
     :['Tüm oyuncu havuzu ve filtreler','Tüm maç tahminleri ve fantezi yorumları','Benim Kadrom • 15 oyuncu / 100m','Tam Önerilen Kadro','Tam sakatlık / ceza görünümü']
 
   return <div className="profile-page">
@@ -69,7 +69,7 @@ export default async function Profile({searchParams}){
     <section className="card profile-card" style={{marginTop:16}}>
       <span className="eyebrow">E-POSTA GÜVENLİĞİ</span>
       <h2>{emailVerified?"E-posta adresin doğrulandı":"E-posta adresin henüz doğrulanmadı"}</h2>
-      <p className="muted">{emailVerified?"Pro üyelik için e-posta doğrulaman hazır.":"Ücretsiz üyeliğini kullanmaya devam edebilirsin. Pro üyelik için e-posta adresini doğrulaman gerekecek."}</p>
+      <p className="muted">{isPro?"Gelişmiş üyeliğin aktif.":emailVerified?"Pro üyelik için e-posta doğrulaman hazır.":"Ücretsiz üyeliğini kullanmaya devam edebilirsin. Pro üyelik için e-posta adresini doğrulaman gerekecek."}</p>
       {verificationMessage?<div role="status" aria-live="polite" style={{marginTop:16,padding:'14px 16px',borderRadius:12,border:'1px solid var(--border, #9ca3af)',background:'rgba(133, 185, 72, .13)',fontWeight:650,lineHeight:1.5}}>{verificationMessage}</div>:null}
       {!emailVerified?<form action={sendProfileEmailVerification}><VerifyEmailButton/></form>:null}
     </section>

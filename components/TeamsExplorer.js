@@ -24,6 +24,7 @@ const sortOptions=[
 const sortLabels=Object.fromEntries(sortOptions)
 
 export default function TeamsExplorer({teams=[],gameweek}){
+  const weekCount=new Set(teams.flatMap(t=>(t.fixture_strip||[]).map(f=>f.gameweek)).filter(Boolean)).size
   const [openFixture,setOpenFixture]=useState(null)
   const [q,setQ]=useState('')
   const [venue,setVenue]=useState([])
@@ -105,7 +106,7 @@ export default function TeamsExplorer({teams=[],gameweek}){
             <div className={metricClass('season_xg_per_match')}><span>Sezon xG/maç</span><b>{num(team.season_xg_per_match)}</b></div>
             <div className={metricClass('season_xga_per_match')}><span>Sezon xGA/maç</span><b>{num(team.season_xga_per_match)}</b></div>
           </div>
-          <div className="fixture-strength-strip" aria-label="5 maç haftalık fikstür gücü">
+          <div className="fixture-strength-strip" aria-label="Fikstür gücü">
             {(team.fixture_strip||[]).map((f,i)=>{
               const key=team.id+'-'+f.gameweek+'-'+i
               const isOpen=openFixture===key
@@ -125,7 +126,7 @@ export default function TeamsExplorer({teams=[],gameweek}){
       <div className="card table-wrap desktop-team-analysis-table">
         <table>
           <thead><tr>
-            <th>Takım</th><th>MH{gameweek||'—'} rakibi</th><th className={venue.length?'is-filtered-head':''}>E/D</th><th>5 MH fikstür</th><th className={(attack.length||defense.length)?'is-filtered-head':''}>Eşleşme</th>
+            <th>Takım</th><th>MH{gameweek||'—'} rakibi</th><th className={venue.length?'is-filtered-head':''}>E/D</th><th>{weekCount?weekCount+' MH fikstür':'Fikstür'}</th><th className={(attack.length||defense.length)?'is-filtered-head':''}>Eşleşme</th>
             {head('xg','Bu hafta xG')}{head('oppXg','Bu hafta rakip xG')}{head('win','Galibiyet')}{head('cs','Gol yememe')}
             {head('total_xfp','Toplam xFP')}{head('season_xg_per_match','Sezon xG/maç')}{head('season_xga_per_match','xGA/maç')}
           </tr></thead>

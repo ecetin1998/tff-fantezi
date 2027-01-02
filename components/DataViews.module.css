@@ -3953,3 +3953,17 @@
     min-width:0;
   }
 }
+
+.scope :global(.role-change-head)>em,
+.scope :global(.role-decision-table) :global(.signal){
+  width:max-content;max-width:none;height:auto;white-space:nowrap;
+  font-size:12px;line-height:1.35;color:#34435d
+}
+.scope :global(.role-change-head)>div small,
+.scope :global(.role-change-metrics) small,
+.scope :global(.picker-copy) small,
+.scope :global(.picker-player-facts) span,
+.scope :global(.weekly-summary) :global(.live-week-note){font-size:12px}
+.scope :global(.role-change-head)>div small{color:#48556d}
+.scope :global(.role-decision-table) :global(.signal):global(.up),
+.scope :global(.role-decision-table) :global(.signal):global(.return){color:#095d54}

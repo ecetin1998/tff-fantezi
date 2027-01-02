@@ -123,14 +123,18 @@ export default async function BacktestPage(){
   const productionQaPass=Boolean(currentRunQa?.pass)
   const publicModelNumber=(String(currentRun?.model_version||'').match(/ScoutPlus\s+(\d+(?:\.\d+)*)/)||[])[1]
   const publicModelVersion=publicModelNumber?'Canlı model v'+publicModelNumber:'Canlı model'
-  const replayN=replayClosed.reduce((s,w)=>s+Number(w.player_sample||0),0)
-  const overallBand=replayN?replayClosed.reduce((s,w)=>s+Number(w.band_hit_rate||0)*Number(w.player_sample||0),0)/replayN:null
-  const overallExpectedBand=replayN?replayClosed.reduce((s,w)=>s+Number(w.expected_band_hit_rate||0)*Number(w.player_sample||0),0)/replayN:null
+  const average=(key,weighted=false)=>{
+    const valid=replayClosed.filter(w=>w[key]!=null&&w[key]!==''&&Number.isFinite(Number(w[key]))&&(!weighted||w.player_sample>0))
+    const weight=w=>weighted?Number(w.player_sample):1
+    const count=valid.reduce((n,w)=>n+weight(w),0)
+    return count?valid.reduce((sum,w)=>sum+Number(w[key])*weight(w),0)/count:null
+  }
+  const overallBand=average('band_hit_rate',true)
+  const overallExpectedBand=average('expected_band_hit_rate',true)
   const overallBandGap=overallBand!==null&&overallExpectedBand!==null?overallBand-overallExpectedBand:null
-  const overallOutside=replayN?replayClosed.reduce((s,w)=>s+Number(w.average_outside_distance||0)*Number(w.player_sample||0),0)/replayN:null
-  const top25V2Weeks=replayClosed.filter(w=>w.top25_v2_hit_rate!==null&&w.top25_v2_hit_rate!==undefined)
-  const overallTop25=replayClosed.length?replayClosed.reduce((s,w)=>s+Number(w.top25_hit_rate||0),0)/replayClosed.length:null
-  const overallTop25V2=top25V2Weeks.length?top25V2Weeks.reduce((s,w)=>s+Number(w.top25_v2_hit_rate||0),0)/top25V2Weeks.length:null
+  const overallOutside=average('average_outside_distance',true)
+  const overallTop25=average('top25_hit_rate')
+  const overallTop25V2=average('top25_v2_hit_rate')
   const overallTop25Lift=overallTop25!==null&&overallTop25V2!==null?overallTop25V2-overallTop25:null
   const latestLearning=[...learning]
     .sort((a,b)=>Number(b.id||0)-Number(a.id||0))
@@ -171,7 +175,7 @@ export default async function BacktestPage(){
       <article className="card"><span>Sonucu görmeden tamamlanan test</span><b>{replayClosed.length}<small>/6</small></b><small>MH1–MH6 • Güncel geriye dönük test</small></article>
       <article className="card"><span>Tahmin aralığında kalan</span><b>{pct(overallBand)}</b><small>Simülasyon beklenen {pct(overallExpectedBand)} • fark {pp(overallBandGap)}</small></article>
       <article className="card"><span>Aralık dışına çıkınca ortalama sapma</span><b>{num(overallOutside)}</b><small>Yalnız tahmin aralığının dışındaki puan mesafesi</small></article>
-      <article className="card"><span>İlk 25 yakalama • xFP</span><b>{pct(overallTop25)}</b><small>{overallTop25V2!==null?'İlk 25 modeli '+pct(overallTop25V2)+' • fark '+pp(overallTop25Lift):'İlk 25 modelinin ilk gerçek dış örnek ölçümü MH7 kapanınca oluşacak'}</small></article>
+      <article className="card"><span>İlk 25 yakalama • xFP</span><b>{pct(overallTop25)}</b><small>{overallTop25V2!==null?'İlk 25 modeli '+pct(overallTop25V2)+' • fark '+pp(overallTop25Lift):'İlk 25 modeli için ölçüm bulunmuyor'}</small></article>
       <article className="card"><span>Şu an takip edilen hafta</span><b>{latestLive?'MH'+latestLive.gameweek:'—'}</b><small>{latestLive?liveStatus[latestLive.status]||latestLive.status:'Canlı kayıt yok'}</small></article>
     </section>
 

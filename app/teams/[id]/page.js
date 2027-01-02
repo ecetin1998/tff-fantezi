@@ -78,6 +78,79 @@ export default async function TeamPage({params}){
   const zoneRate=(n,d)=>Number(d)>0?num(Number(n)/Number(d),1):'—'
   const hasInferredChannels=tactical?.inferred_attack_left_share!==null&&tactical?.inferred_attack_left_share!==undefined
   const idx=v=>v===null||v===undefined?'—':Number(v).toFixed(2)+'×'
+  const eventGroups=[
+  [
+    "Atak yönü",
+    [
+      [
+        "Sol",
+        "attack_left_share"
+      ],
+      [
+        "Merkez",
+        "attack_center_share"
+      ],
+      [
+        "Sağ",
+        "attack_right_share"
+      ],
+      [
+        "Ceza sahası içi goller",
+        "goals_box_share"
+      ],
+      [
+        "Uzaktan goller",
+        "goals_outside_box_share"
+      ],
+      [
+        "Duran top golleri",
+        "goals_set_piece_share"
+      ],
+      [
+        "Kontra golleri",
+        "goals_counter_share"
+      ]
+    ]
+  ],
+  [
+    "Savunma zaafı",
+    [
+      [
+        "Soldan yenen atak",
+        "conceded_left_share"
+      ],
+      [
+        "Merkezden yenen atak",
+        "conceded_center_share"
+      ],
+      [
+        "Sağdan yenen atak",
+        "conceded_right_share"
+      ],
+      [
+        "Ceza sahası içi yenilen",
+        "conceded_box_share"
+      ],
+      [
+        "Uzaktan yenilen",
+        "conceded_outside_box_share"
+      ],
+      [
+        "Duran toptan yenilen",
+        "conceded_set_piece_share"
+      ],
+      [
+        "Kontradan yenilen",
+        "conceded_counter_share"
+      ]
+    ]
+  ]
+].map(([title,fields])=>({title,rows:fields.filter(([,key])=>{
+    const value=tactical?.[key]
+    if(value==null||value===''||!Number.isFinite(Number(value)))return false
+    if(key==='goals_set_piece_share'&&Number(tactical.set_piece_goals)>0&&Number(value)===0)return false
+    return true
+  })}))
   const pctShare=v=>v===null||v===undefined?'—':(Number(v)*100).toFixed(0)+'%'
 
   const sortedPlayers=[...(players||[])].sort((a,b)=>Number(b.projection?.xfp||0)-Number(a.projection?.xfp||0))
@@ -286,32 +359,12 @@ export default async function TeamPage({params}){
           </div>
         </div>
       </div>
-      {hasEventProfile?<div className="profile-grid team-detail-history-grid">
-        <div className="card">
-          <h3>Atak yönü</h3>
-          <div className="detail-list">
-            <div><span>Sol</span><b>{pctShare(tactical?.attack_left_share)}</b></div>
-            <div><span>Merkez</span><b>{pctShare(tactical?.attack_center_share)}</b></div>
-            <div><span>Sağ</span><b>{pctShare(tactical?.attack_right_share)}</b></div>
-            <div><span>Ceza sahası içi goller</span><b>{pctShare(tactical?.goals_box_share)}</b></div>
-            <div><span>Uzaktan goller</span><b>{pctShare(tactical?.goals_outside_box_share)}</b></div>
-            <div><span>Duran top golleri</span><b>{pctShare(tactical?.goals_set_piece_share)}</b></div>
-            <div><span>Kontra golleri</span><b>{pctShare(tactical?.goals_counter_share)}</b></div>
-          </div>
-        </div>
-        <div className="card">
-          <h3>Savunma zaafı</h3>
-          <div className="detail-list">
-            <div><span>Soldan yenen atak</span><b>{pctShare(tactical?.conceded_left_share)}</b></div>
-            <div><span>Merkezden yenen atak</span><b>{pctShare(tactical?.conceded_center_share)}</b></div>
-            <div><span>Sağdan yenen atak</span><b>{pctShare(tactical?.conceded_right_share)}</b></div>
-            <div><span>Ceza sahası içi yenilen</span><b>{pctShare(tactical?.conceded_box_share)}</b></div>
-            <div><span>Uzaktan yenilen</span><b>{pctShare(tactical?.conceded_outside_box_share)}</b></div>
-            <div><span>Duran toptan yenilen</span><b>{pctShare(tactical?.conceded_set_piece_share)}</b></div>
-            <div><span>Kontradan yenilen</span><b>{pctShare(tactical?.conceded_counter_share)}</b></div>
-          </div>
-        </div>
-      </div>:<p className="muted">Gerçek hücum başlangıç yönü, kafa gollerinin tam konumu ve rakibin gol bölgesi için tam olay-seviyesi kaynak henüz yok. Şut bölgeleri ve gol türleri yukarıda kendi kapsamlarıyla gösterilir; türetilen yön profili gözlenen olay konumu gibi sunulmaz.</p>}
+      {hasEventProfile&&eventGroups.some(g=>g.rows.length>0)?<div className="profile-grid team-detail-history-grid">
+        {eventGroups.filter(g=>g.rows.length).map(({title,rows})=><div className="card" key={title}>
+          <h3>{title}</h3>
+          <div className="detail-list">{rows.map(([label,key])=><div key={key}><span>{label}</span><b>{pctShare(tactical[key])}</b></div>)}</div>
+        </div>)}
+      </div>:null}
     </section>:<AccessGate
       compact
       tier="pro"

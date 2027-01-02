@@ -19,8 +19,8 @@ export default async function Pricing({searchParams}){
     </div></div>
 
     {sp?.launch==='activated'?<div className="alert">Tebrikler! İlk 100 kullanıcı kampanyasıyla Gelişmiş üyeliğin ücretsiz olarak açıldı.</div>:null}
-    {sp?.launch==='verify_email'?<div className="alert">İlk 100 kontenjanında yerin ayrıldı. Gelişmiş üyeliğini açmak için <Link href="/profile">e-posta adresini doğrula</Link>.</div>:null}
-    {sp?.launch==='full'?<div className="alert">İlk 100 kişilik ücretsiz kontenjan doldu. Talebin bekleme listesine alındı.</div>:null}
+    {auth.plan!=='pro'&&sp?.launch==='verify_email'?<div className="alert">İlk 100 kontenjanında yerin ayrıldı. Gelişmiş üyeliğini açmak için <Link href="/profile">e-posta adresini doğrula</Link>.</div>:null}
+    {auth.plan!=='pro'&&sp?.launch==='full'?<div className="alert">İlk 100 kişilik ücretsiz kontenjan doldu. Talebin bekleme listesine alındı.</div>:null}
     {sp?.joined?<div className="alert">Gelişmiş üyelik listesine eklendin. Ücretli üyelik açıldığında ilk haber alanlardan olacaksın.</div>:null}
     {sp?.error==='waitlist_failed'?<div className="alert error">Gelişmiş üyelik talebi şu anda kaydedilemedi. Lütfen tekrar dene.</div>:null}
 
@@ -46,7 +46,7 @@ export default async function Pricing({searchParams}){
           <li>Benim Kadrom • 15 oyuncu / 100m</li>
           <li>Tam Önerilen Kadro ve sakatlık / ceza görünümü</li>
         </ul>
-        {auth.tier==='visitor'?<Link href="/login" className="cta">Ücretsiz hesap aç</Link>:<div className="access-current-plan">Aktif seviyen</div>}
+        {auth.tier==='visitor'?<Link href="/signup" className="cta">Ücretsiz hesap aç</Link>:<div className="access-current-plan">Aktif seviyen</div>}
       </article>
 
       <article className="card access-tier-card pro featured">
@@ -55,12 +55,12 @@ export default async function Pricing({searchParams}){
         <ul>
           <li>P25 / P75 / P90 ve 6+ ihtimali</li>
           <li>xG / xA ve gelişmiş rol-dakika analizi</li>
-          <li>Agresif 11 ve İlk 25/tavan katmanı</li>
+          <li>Tipik Puan 11 (en sık üç puanın ağırlıklı ortalaması) ve İlk 25 analizi</li>
           <li>Menajer kartı optimizasyonu • öneriler + Benim Kadrom</li>
           <li>Gelişmiş takım/rakip eşleşmeleri</li>
           <li>Çok haftalı transfer planlayıcı (geliştirme aşamasında)</li>
         </ul>
-        {auth.userId && !emailVerified?<p className="muted">İlk 100 kampanyası kapsamında Gelişmiş üyelik etkinleştirilmeden önce <Link href="/profile">e-posta adresini doğrulaman</Link> gerekecek. Bekleme listesine şimdi katılabilirsin.</p>:null}
+        {auth.plan!=='pro' && auth.userId && !emailVerified?<p className="muted">İlk 100 kampanyası kapsamında Gelişmiş üyelik etkinleştirilmeden önce <Link href="/profile">e-posta adresini doğrulaman</Link> gerekecek. Bekleme listesine şimdi katılabilirsin.</p>:null}
         {auth.plan==='pro'
           ?<div className="access-current-plan pro">GELİŞMİŞ aktif ✓</div>
           :auth.userId

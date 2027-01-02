@@ -279,7 +279,9 @@ export default function SquadBuilder({ players, initialState=[], recommendedStat
     })
     return out
   },[players,pos,team,q,sortKey,sortDir])
-  const visibleCandidates=candidates
+  const [poolLimit,setPoolLimit]=useState(50)
+  useEffect(()=>setPoolLimit(50),[pos,team,q,sortKey,sortDir])
+  const visibleCandidates=candidates.slice(0,poolLimit)
 
   const recommendationRunMismatch=Boolean(recommendedRunId&&poolRunId&&recommendedRunId!==poolRunId)
   const missingRecommended=useMemo(()=>recommendedState.filter(x=>!map.has(Number(x.player_id))),[recommendedState,map])
@@ -769,6 +771,7 @@ export default function SquadBuilder({ players, initialState=[], recommendedStat
               >{chosen?'−':'+'}</button>
             </div>
           })}
+          {candidates.length>poolLimit?<button type="button" className="secondary" onClick={()=>setPoolLimit(n=>n+50)}>Daha fazla</button>:null}
         </div>
       </aside>
     </div>

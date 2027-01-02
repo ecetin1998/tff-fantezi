@@ -26,7 +26,7 @@ function SquadCard({data,title,variant,cardActive=false,loading=false}){
         ?data.members.filter(m=>m.squad_slot==='XI').reduce((sum,m)=>sum+Number(m.top3_weighted_avg||0),0)
         :cardXfp(data)}
       variant={variant}
-      scoreLabel={variant==='alternative'&&!cardActive?'İlk 11 Tipik Puan toplamı':cardActive?'Kartlı hafta xFP':'İlk 11 xFP'}
+      scoreLabel={variant==='alternative'&&!cardActive?'İlk 11 Tipik Puan toplamı (kaptan çarpanı hariç)':cardActive?'Kartlı hafta xFP':'İlk 11 xFP'}
       budgetLimit={data.recommendation?.budget_limit??100}
       unlimitedBudget={Boolean(data.recommendation?.unlimited_budget)}
       showBench
@@ -131,7 +131,7 @@ export default function ManagerCardRecommendations({baseRecommended,baseAlternat
         loadingCards={loadingCards}
       />
     </div>
-    {loadingSelected?<div className="manager-card-loading">Seçilen kart için Agresif 11 hazırlanıyor…</div>:null}
+    {loadingSelected?<div className="manager-card-loading">Seçilen kart için Tipik Puan 11 hazırlanıyor…</div>:null}
     {error?<div className="manager-card-error">{error}</div>:null}
     <div className="unified-squad-list">
       <SquadCard data={active?.recommended} title={managerCard===MANAGER_CARD_NONE?'ÖNERİLEN KADRO':`ÖNERİLEN • ${cardInfo.shortLabel}`} variant="recommended" cardActive={managerCard!==MANAGER_CARD_NONE}/>
