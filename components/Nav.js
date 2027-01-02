@@ -1,3 +1,4 @@
+import {isAdmin} from '@/lib/admin.mjs'
 import {getRequestIdentity} from '@/lib/data'
 import Link from 'next/link'
 import {NavigationProvider,DesktopNavLinks,MobileBottomNav,MobileMenu} from '@/components/AppNavLinks'
@@ -11,7 +12,7 @@ const bottom=[['/','home','Ana sayfa'],['/players','players','Oyuncular'],['/squ
 export default async function Nav(){
   const identity=await getRequestIdentity().catch(()=>null)
   const signedIn=Boolean(identity?.claimsData?.claims?.sub)
-  const admin=signedIn&&identity.claimsData.claims.email==='dummy.pro.20261001@example.com'
+  const admin=signedIn&&isAdmin(identity.claimsData.claims)
   return <NavigationProvider>
     <header className="topbar">
       <Link href="/" className="brand" aria-label="Fantezi Lig Rehberi">

@@ -14,7 +14,7 @@ export default function MultiSelectFilter({
   const [search,setSearch]=useState('')
   const ref=useRef(null)
   const panelId=useId()
-  const selected=Array.isArray(value)?value:[]
+  const selected=useMemo(()=>Array.isArray(value)?value:[],[value])
   const selectedSet=useMemo(()=>new Set(selected),[selected])
   const normalized=String(search).toLocaleLowerCase('tr').trim()
   const displayed=normalized?options.filter(o=>String(o.label).toLocaleLowerCase('tr').includes(normalized)):options

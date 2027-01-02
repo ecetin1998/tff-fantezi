@@ -5,7 +5,7 @@ import {useSearchParams} from 'next/navigation'
 import {login} from '@/app/actions'
 
 const ERRORS={
-  invalid_credentials:'Kullanıcı adı/e-posta veya şifre hatalı.',
+  invalid_credentials:'E-posta veya şifre hatalı.',
   email_not_confirmed:'E-posta adresini doğrulaman gerekiyor. Yeni doğrulama mailini Hesap Oluştur sayfasından isteyebilirsin.',
   rate_limited:'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.',
   auth_failed:'Giriş tamamlanamadı. Lütfen tekrar dene.',
@@ -34,7 +34,7 @@ export default function LoginForm(){
     {error?<div className="alert error">{error}</div>:null}
     {message?<div className="alert">{message}</div>:null}
     <form className="auth-form" action={formAction}>
-      <label>E-posta / kullanıcı adı<input name="email" type="text" autoComplete="username" placeholder="E-posta veya kullanıcı adı" required/></label>
+      <label>E-posta<input name="email" type="email" autoComplete="username" placeholder="E-posta" required/></label>
       <label>Şifre<input name="password" type="password" autoComplete="current-password" minLength="6" required/></label>
       <button className="cta" type="submit" disabled={pending}>{pending?'Giriş yapılıyor…':'Giriş yap'}</button>
     </form>

@@ -5,8 +5,8 @@ import { comparePrivateLineups, isPrivateLeagueOwner, parsePrivateLineup, privat
 
 const list=Array.from({length:15},(_,i)=>`Test ${i+1} | ${i===0?'KL':'OS'}${i===1?' | K':i===2?' | V':''}`).join('\n')
 test('only the exact verified account identity can enter, never generic Pro or metadata',()=>{
-  assert.equal(isPrivateLeagueOwner({id:'test',email:'dummy.pro.20261001@example.com'}),true)
-  for(const user of [null,{email:'dummy.pro.20261001@example.com'},{id:'test',email:'someone@example.com',plan:'pro',user_metadata:{role:'adminpro'}},{id:'test',email:'dummy.free.20261001@example.com'}]) assert.equal(isPrivateLeagueOwner(user),false)
+  assert.equal(isPrivateLeagueOwner({id:'test',app_metadata:{private_league_owner:true}}),true)
+  for(const user of [null,{app_metadata:{private_league_owner:true}},{id:'test',email:'someone@example.com',plan:'pro',user_metadata:{role:'adminpro'}},{id:'test',app_metadata:{role:'admin'},user_metadata:{private_league_owner:true}}]) assert.equal(isPrivateLeagueOwner(user),false)
 })
 test('validates week, 11+4 roster, captain and unknown/duplicate data',()=>{
   assert.equal(toWeek('34'),34); assert.equal(toWeek('0'),null);assert.equal(toWeek('35'),null)
@@ -73,4 +73,14 @@ test('match breakdown respects original card factors, distinguish no contributio
   assert.deepEqual(matches[1].cumulative,[24,24,24,24])
   players[0].score=null
   assert.deepEqual(privateLeagueMatchScores(detail).totals,[null,null,null,null])
+})
+
+test('admin pages require both verified admin role and Pro',async()=>{
+  const {isAdmin}=await import('../lib/admin.mjs')
+  for(const claims of [null,{sub:'x',user_metadata:{role:'admin'}},{app_metadata:{role:'admin'}},{sub:'x',app_metadata:{private_league_owner:true}}]) assert.equal(isAdmin(claims),false)
+  assert.equal(isAdmin({sub:'x',app_metadata:{role:'admin'}}),true)
+  for(const page of ['backtest','model-health']){
+    const source=await readFile('app/'+page+'/page.js','utf8')
+    assert.ok(source.includes("if(!auth.admin||auth.plan!=='pro')notFound()"))
+  }
 })

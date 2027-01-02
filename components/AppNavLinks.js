@@ -11,8 +11,7 @@ export function NavigationProvider({children}){
 }
 
 const adminOnlyPaths=new Set(['/backtest','/model-health'])
-const adminEmail='dummy.pro.20261001@example.com'
-const visibleAnalysis=(items,email)=>items.filter(([href])=>!adminOnlyPaths.has(href)||email===adminEmail)
+const visibleAnalysis=(items,admin)=>items.filter(([href])=>!adminOnlyPaths.has(href)||admin)
 
 const matches=(path,href)=>href==='/' ? path==='/' : path===href || path.startsWith(href+'/')
 
@@ -34,9 +33,7 @@ function navigateMobileDocument(event,href){
 export function DesktopNavLinks({ primary, analysis, initialAdmin=false }){
   const path=usePathname()
   const [open,setOpen]=useState(false)
-  const [adminEmailValue,setAdminEmailValue]=useState(initialAdmin?adminEmail:null)
   const wrapRef=useRef(null)
-  useEffect(()=>{const supabase=createClient();let alive=true;supabase.auth.getSession().then(({data})=>{if(alive)setAdminEmailValue(data?.session?.user?.email||null)});const {data}=supabase.auth.onAuthStateChange((_event,session)=>{if(alive)setAdminEmailValue(session?.user?.email||null)});return()=>{alive=false;data.subscription.unsubscribe()}},[])
 
 
   useEffect(()=>setOpen(false),[path])
@@ -62,14 +59,14 @@ export function DesktopNavLinks({ primary, analysis, initialAdmin=false }){
     <div className="desktop-more" ref={wrapRef}>
       <button
         type="button"
-        className={visibleAnalysis(analysis,adminEmailValue).some(([href])=>matches(path,href))?'nav-active':''}
+        className={visibleAnalysis(analysis,initialAdmin).some(([href])=>matches(path,href))?'nav-active':''}
         aria-expanded={open}
         onClick={()=>setOpen(v=>!v)}
       >
         Diğer <svg className="more-caret" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
       {open?<div className="desktop-more-panel">
-        {[...visibleAnalysis(analysis,adminEmailValue),['/pricing','Üyelik']].map(([href,label])=>
+        {[...visibleAnalysis(analysis,initialAdmin),['/pricing','Üyelik']].map(([href,label])=>
           <Link prefetch={false} onClick={()=>setOpen(false)} className={matches(path,href)?'nav-active':''} key={href} href={href}>{label}</Link>
         )}
       </div>:null}
@@ -105,20 +102,20 @@ function MenuRow({ href,label,onClick,active=false }){
 }
 
 export function MobileMenu({ primary, analysis, initialSignedIn=false, initialAdmin=false }){
-  const [auth,setAuth]=useState({loaded:true,signedIn:initialSignedIn,email:initialAdmin?adminEmail:null})
+  const [auth,setAuth]=useState({loaded:true,signedIn:initialSignedIn})
   const [signingOut,setSigningOut]=useState(false)
   const path=usePathname()
   const [open,setOpen]=useContext(MenuContext)
   const wrapRef=useRef(null)
 
-  useEffect(()=>setOpen(false),[path])
+  useEffect(()=>setOpen(false),[path,setOpen])
   useEffect(()=>{
     if(!open)return
     const supabase=createClient()
     let alive=true
-    const sync=async()=>{const {data:{session}}=await supabase.auth.getSession();if(alive)setAuth({loaded:true,signedIn:Boolean(session?.user),email:session?.user?.email||null})}
+    const sync=async()=>{const {data:{session}}=await supabase.auth.getSession();if(alive)setAuth({loaded:true,signedIn:Boolean(session?.user)})}
     sync()
-    const {data}=supabase.auth.onAuthStateChange((_event,session)=>{if(alive)setAuth({loaded:true,signedIn:Boolean(session?.user),email:session?.user?.email||null})})
+    const {data}=supabase.auth.onAuthStateChange((_event,session)=>{if(alive)setAuth({loaded:true,signedIn:Boolean(session?.user)})})
     return()=>{alive=false;data.subscription.unsubscribe()}
   },[open])
 
@@ -134,7 +131,7 @@ export function MobileMenu({ primary, analysis, initialSignedIn=false, initialAd
       document.removeEventListener('pointerdown',onPointer)
       document.removeEventListener('keydown',onKey)
     }
-  },[open])
+  },[open,setOpen])
 
   const close=()=>setOpen(false)
   const handleLogout=async()=>{
@@ -146,7 +143,7 @@ export function MobileMenu({ primary, analysis, initialSignedIn=false, initialAd
       setSigningOut(false)
       return
     }
-    setAuth({loaded:true,signedIn:false,email:null})
+    setAuth({loaded:true,signedIn:false})
     setOpen(false)
     window.location.replace('/')
   }
@@ -170,7 +167,7 @@ export function MobileMenu({ primary, analysis, initialSignedIn=false, initialAd
       )}
       <MenuRow onClick={close} active={matches(path,'/squad')} href="/squad" label="Kadrom"/>
       <strong className="flr-section">Analiz ve araçlar</strong>
-      {visibleAnalysis(analysis,auth.email).map(([href,label])=>
+      {visibleAnalysis(analysis,initialAdmin&&auth.signedIn).map(([href,label])=>
         <MenuRow onClick={close} active={matches(path,href)} key={href} href={href} label={label} prefetch={false}/>
       )}
       <strong className="flr-section">Hesap</strong>

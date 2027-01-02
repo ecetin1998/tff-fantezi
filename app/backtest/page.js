@@ -113,7 +113,7 @@ const tendency=v=>{
 
 export default async function BacktestPage(){
   const auth=await getAuthState()
-  if(auth.email!=='dummy.pro.20261001@example.com'||auth.plan!=='pro')notFound()
+  if(!auth.admin||auth.plan!=='pro')notFound()
   const {currentRun,currentRunQa,replayWeeks,liveWeeks,learning,replayPlayers,livePlayers,verifiedWeekMetrics=[],preseasonCoverage}=await getBacktestOverview()
   const replayClosed=replayWeeks.filter(w=>w.status==='closed')
   const latestVerified=verifiedWeekMetrics.at(-1)

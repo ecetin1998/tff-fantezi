@@ -80,7 +80,7 @@ if(body.schema_version!=='2.0') throw new Error('keyed performance missing schem
 if(!('full' in body)) throw new Error('keyed performance did not return full payload')
 NODE
 grep -Eiq '^cache-control:[[:space:]]*private, no-store' "$key_headers" || { cat "$key_headers" >&2; exit 1; }
-grep -Eiq '^vary:[[:space:]]*x-api-key' "$key_headers" || { cat "$key_headers" >&2; exit 1; }
+grep -Eiq '^vary:([^,]*,)*[[:space:]]*x-api-key[[:space:]]*(,|$)' "$key_headers" || { cat "$key_headers" >&2; exit 1; }
 rm -f "$key_headers" "$key_body"
 
 public_body="$(mktemp)"
